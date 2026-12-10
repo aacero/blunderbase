@@ -39,7 +39,12 @@ import { useNavigate, useParams } from 'react-router-dom'
 
 import { Board, type BoardArrow, type Square } from '@/components/board/Board'
 import { Frame } from '@/components/engine-dialog/DialogFrame'
-import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import {
+  PaneCollapseButton,
+  PaneDragGroup,
+  PaneDragHandle,
+  PaneSlot,
+} from '@/components/layout/DraggablePane'
 import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Badge } from '@/components/ui/badge'
@@ -79,6 +84,7 @@ import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
 import {
   rootPx,
+  useCollapsedPanes,
   usePaneColumns,
   usePaneOrder,
   usePaneRatio,
@@ -152,6 +158,7 @@ function PaneTitle({
   return (
     <div className="flex h-[2.1875rem] flex-none items-center gap-2 border-b border-line bg-panel px-2.5 text-label">
       <PaneDragHandle className="-ml-1" />
+      <PaneCollapseButton className="-ml-1.5" />
       {/* Only the detail gives way on a narrow column: it is a count the pane itself shows,
           while the title names the pane and the actions at the end are the only way to them. */}
       <strong className="flex-none font-semibold text-ink">{title}</strong>
@@ -210,6 +217,7 @@ function CorrespondenceGameView() {
     'blunderbase.pane.corr.narrow.treeEngines',
     DEFAULT_TREE_ENGINES,
   )
+  const collapsed = useCollapsedPanes(`blunderbase.pane.corr.${layoutMode}.collapsed`)
 
   const colAWidth = usePaneSize({
     storageKey: 'blunderbase.pane.corr.wide.colAWidth',
@@ -577,6 +585,7 @@ function CorrespondenceGameView() {
           screen; flipping is a different kind of thing, so it stands apart. */}
       <div className="flex flex-none items-center justify-center gap-1.5 border-t border-line bg-panel px-2 py-1.5">
         <PaneDragHandle />
+        <PaneCollapseButton />
         <ButtonGroup label={t`Move navigation`} size="xs">
           <ButtonGroupItem
             aria-label={t`Back to the start`}
@@ -882,12 +891,16 @@ function CorrespondenceGameView() {
           >
             {narrowBands.order.map((band, index) => {
               const treeFirst = treeEnginesOrder.order[0] === 'tree'
+              const treeCollapsed = collapsed.isCollapsed('tree')
+              const enginesCollapsed = collapsed.isCollapsed('engines')
               const node =
                 band === 'board' ? (
                   <PaneSlot
                     key="board"
                     id="board"
                     label={t`Board`}
+                    collapsed={collapsed.isCollapsed('board')}
+                    onToggleCollapse={() => collapsed.toggle('board')}
                     onNodeRef={(el) => {
                       boardSlotRef.current = el
                     }}
@@ -901,6 +914,8 @@ function CorrespondenceGameView() {
                     key="notes"
                     id="notes"
                     label={t`Notes & Book`}
+                    collapsed={collapsed.isCollapsed('notes')}
+                    onToggleCollapse={() => collapsed.toggle('notes')}
                     onNodeRef={(el) => {
                       notesBandRef.current = el
                     }}
@@ -926,11 +941,21 @@ function CorrespondenceGameView() {
                       <PaneSlot
                         id="tree"
                         label={t`Tree`}
+                        collapsed={treeCollapsed}
+                        collapseAxis="horizontal"
+                        onToggleCollapse={() => collapsed.toggle('tree')}
                         onNodeRef={(el) => {
                           treeSlotRef.current = el
                         }}
-                        style={{ flexBasis: `${(narrowTreeRatio.ratio ?? 0.55) * 100}%` }}
-                        className="flex min-h-0 min-w-[12rem] flex-none flex-col overflow-hidden"
+                        style={
+                          enginesCollapsed
+                            ? undefined
+                            : { flexBasis: `${(narrowTreeRatio.ratio ?? 0.55) * 100}%` }
+                        }
+                        className={cn(
+                          'flex min-h-0 flex-col overflow-hidden',
+                          enginesCollapsed ? 'min-w-0 flex-1' : 'min-w-[12rem] flex-none',
+                        )}
                       >
                         {treeColumn}
                       </PaneSlot>
@@ -938,30 +963,38 @@ function CorrespondenceGameView() {
                       <PaneSlot
                         id="engines"
                         label={t`Engines`}
+                        collapsed={enginesCollapsed}
+                        collapseAxis="horizontal"
+                        onToggleCollapse={() => collapsed.toggle('engines')}
                         className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                       >
                         {enginesColumn}
                       </PaneSlot>
                     )}
-                    <PaneSplitter
-                      orientation="vertical"
-                      label={t`Tree and engines width`}
-                      onResizeStart={() =>
-                        narrowTreeRatio.startDrag(
-                          treeSlotRef.current?.getBoundingClientRect().width ?? 0,
-                          treeEnginesRef.current?.getBoundingClientRect().width ?? 0,
-                        )
-                      }
-                      onResize={(deltaPx) =>
-                        narrowTreeRatio.onDrag(treeFirst ? deltaPx : -deltaPx)
-                      }
-                      onResizeEnd={narrowTreeRatio.endDrag}
-                      onReset={narrowTreeRatio.reset}
-                    />
+                    {treeCollapsed || enginesCollapsed ? null : (
+                      <PaneSplitter
+                        orientation="vertical"
+                        label={t`Tree and engines width`}
+                        onResizeStart={() =>
+                          narrowTreeRatio.startDrag(
+                            treeSlotRef.current?.getBoundingClientRect().width ?? 0,
+                            treeEnginesRef.current?.getBoundingClientRect().width ?? 0,
+                          )
+                        }
+                        onResize={(deltaPx) =>
+                          narrowTreeRatio.onDrag(treeFirst ? deltaPx : -deltaPx)
+                        }
+                        onResizeEnd={narrowTreeRatio.endDrag}
+                        onReset={narrowTreeRatio.reset}
+                      />
+                    )}
                     {treeFirst ? (
                       <PaneSlot
                         id="engines"
                         label={t`Engines`}
+                        collapsed={enginesCollapsed}
+                        collapseAxis="horizontal"
+                        onToggleCollapse={() => collapsed.toggle('engines')}
                         className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
                       >
                         {enginesColumn}
@@ -970,11 +1003,21 @@ function CorrespondenceGameView() {
                       <PaneSlot
                         id="tree"
                         label={t`Tree`}
+                        collapsed={treeCollapsed}
+                        collapseAxis="horizontal"
+                        onToggleCollapse={() => collapsed.toggle('tree')}
                         onNodeRef={(el) => {
                           treeSlotRef.current = el
                         }}
-                        style={{ flexBasis: `${(narrowTreeRatio.ratio ?? 0.55) * 100}%` }}
-                        className="flex min-h-0 min-w-[12rem] flex-none flex-col overflow-hidden"
+                        style={
+                          enginesCollapsed
+                            ? undefined
+                            : { flexBasis: `${(narrowTreeRatio.ratio ?? 0.55) * 100}%` }
+                        }
+                        className={cn(
+                          'flex min-h-0 flex-col overflow-hidden',
+                          enginesCollapsed ? 'min-w-0 flex-1' : 'min-w-[12rem] flex-none',
+                        )}
                       >
                         {treeColumn}
                       </PaneSlot>
@@ -983,8 +1026,14 @@ function CorrespondenceGameView() {
                 )
 
               const nextBand = narrowBands.order[index + 1]
+              const bandCollapsed =
+                (band === 'board' && collapsed.isCollapsed('board')) ||
+                (band === 'notes' && collapsed.isCollapsed('notes'))
+              const nextCollapsed =
+                (nextBand === 'board' && collapsed.isCollapsed('board')) ||
+                (nextBand === 'notes' && collapsed.isCollapsed('notes'))
               const splitter =
-                nextBand !== undefined ? (
+                nextBand !== undefined && !bandCollapsed && !nextCollapsed ? (
                   band === 'board' || nextBand === 'board' ? (
                     <PaneSplitter
                       orientation="horizontal"
@@ -1038,23 +1087,32 @@ function CorrespondenceGameView() {
             {wideCols.columns.map((panes, colIndex) => {
               const isFirst = colIndex === 0
               const isLast = colIndex === wideCols.columns.length - 1
-              const colStyle = isFirst
-                ? colAWidth.size !== null
-                  ? { flexBasis: `${colAWidth.size}rem` }
-                  : undefined
-                : isLast
-                  ? colCWidth.size !== null
-                    ? { flexBasis: `${colCWidth.size}rem` }
+              const colAllCollapsed =
+                panes.length > 0 && panes.every((paneId) => collapsed.isCollapsed(paneId))
+              const colStyle = colAllCollapsed
+                ? undefined
+                : isFirst
+                  ? colAWidth.size !== null
+                    ? { flexBasis: `${colAWidth.size}rem` }
                     : undefined
-                  : undefined
-              const colSizeClass = isFirst
-                ? cn('min-w-[18rem] flex-none', colAWidth.size === null && 'basis-[30%]')
-                : isLast
-                  ? cn('min-w-[16rem] flex-none', colCWidth.size === null && 'basis-[31%]')
-                  : 'min-w-0 flex-1'
+                  : isLast
+                    ? colCWidth.size !== null
+                      ? { flexBasis: `${colCWidth.size}rem` }
+                      : undefined
+                    : undefined
+              const colSizeClass = colAllCollapsed
+                ? 'w-auto flex-none'
+                : isFirst
+                  ? cn('min-w-[18rem] flex-none', colAWidth.size === null && 'basis-[30%]')
+                  : isLast
+                    ? cn('min-w-[16rem] flex-none', colCWidth.size === null && 'basis-[31%]')
+                    : 'min-w-0 flex-1'
 
               const renderCorrPane = (paneId: MobilePane) => {
                 const shares = panes.length > 1
+                const hasExpandedSibling = panes.some(
+                  (other) => other !== paneId && !collapsed.isCollapsed(other),
+                )
                 const isBoard = paneId === 'board'
                 const label =
                   paneId === 'board'
@@ -1077,6 +1135,9 @@ function CorrespondenceGameView() {
                     key={paneId}
                     id={paneId}
                     label={label}
+                    collapsed={collapsed.isCollapsed(paneId)}
+                    collapseAxis={shares ? 'vertical' : 'horizontal'}
+                    onToggleCollapse={() => collapsed.toggle(paneId)}
                     onNodeRef={
                       isBoard
                         ? (el) => {
@@ -1085,13 +1146,13 @@ function CorrespondenceGameView() {
                         : undefined
                     }
                     style={
-                      isBoard && shares
+                      isBoard && shares && hasExpandedSibling
                         ? { flexBasis: `${(wideBoardRatio.ratio ?? 0.56) * 100}%` }
                         : undefined
                     }
                     className={cn(
                       'flex min-h-[10rem] flex-col overflow-hidden',
-                      isBoard && shares ? 'min-h-[14rem] flex-none' : 'flex-1',
+                      isBoard && shares && hasExpandedSibling ? 'min-h-[14rem] flex-none' : 'flex-1',
                     )}
                   >
                     {body}
@@ -1099,8 +1160,15 @@ function CorrespondenceGameView() {
                 )
               }
 
+              const nextCol = wideCols.columns[colIndex + 1]
+              const nextColAllCollapsed =
+                nextCol !== undefined &&
+                nextCol.length > 0 &&
+                nextCol.every((paneId) => collapsed.isCollapsed(paneId))
               const splitter =
-                colIndex === 0 ? (
+                colAllCollapsed || nextColAllCollapsed
+                  ? null
+                  : colIndex === 0 ? (
                   <PaneSplitter
                     orientation="vertical"
                     label={t`Left column width`}
@@ -1136,7 +1204,10 @@ function CorrespondenceGameView() {
                     {panes.map((paneId, paneIdx) => {
                       const nextPane = panes[paneIdx + 1]
                       const showVerticalSplitter =
-                        nextPane !== undefined && (paneId === 'board' || nextPane === 'board')
+                        nextPane !== undefined &&
+                        !collapsed.isCollapsed(paneId) &&
+                        !collapsed.isCollapsed(nextPane) &&
+                        (paneId === 'board' || nextPane === 'board')
                       return (
                         <Fragment key={paneId}>
                           {renderCorrPane(paneId)}

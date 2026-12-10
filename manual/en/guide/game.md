@@ -23,11 +23,14 @@ explorer, is behind the **⋯**.
 Every boundary between panes can be dragged to resize — between the board and the
 workspace, between Maia and the engine, between the moves and the notes, and above or below
 the engine band and the evaluation graph. A grip turns blue when you point at it; reached
-with Tab, the arrow keys nudge it, and a double-click puts it back where it started. Each pane's title strip also carries a drag handle (`⋮⋮`) to rearrange the workspace — drop
-onto the top or bottom third of any pane (including the board) to dock above or below it, or
-onto its middle to swap places. Both sizes and order are remembered per layout mode in this
-browser, and the **Reset pane layout** button beside **Wide / Narrow** in the title bar
-restores every pane at once.
+with Tab, the arrow keys nudge it, and a double-click puts it back where it started. Each
+pane or pane-pair carries a drag handle (`⋮⋮`) to rearrange the workspace — drop onto the
+top or bottom third of any pane (including the board) to dock above or below it, or onto
+its middle to swap places — and a chevron beside it to collapse the pane down to a compact
+bar. On touch screens, swiping left or right across the board panel steps through moves
+without interfering with dragging pieces. Sizes, order and collapsed state are remembered
+per layout mode in this browser, and the **Reset pane layout** button beside **Auto / Wide / Narrow**
+in the title bar restores every pane at once.
 
 The title bar says where the game came from and whose it is: the list you opened it from —
 **Games**, a saved filter such as **Games › Losses as black**, or **Collections › League

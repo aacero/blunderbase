@@ -128,7 +128,6 @@ msgstr "The analysis pass stops at {budget} nodes."
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/routes/board/LineCard.tsx
-#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/MoveList.tsx
 #: src/routes/games/components/columns.ts
@@ -857,6 +856,16 @@ msgstr "Drag {0} pane to reorder"
 msgid "Drag to move {0} pane"
 msgstr "Drag to move {0} pane"
 
+#. placeholder {0}: meta.label
+#: src/components/layout/DraggablePane.tsx
+msgid "Expand {0} pane"
+msgstr "Expand {0} pane"
+
+#. placeholder {0}: meta.label
+#: src/components/layout/DraggablePane.tsx
+msgid "Collapse {0} pane"
+msgstr "Collapse {0} pane"
+
 #: src/components/layout/PaneSplitter.tsx
 msgid "Drag to resize · double-click to reset"
 msgstr "Drag to resize · double-click to reset"
@@ -1451,6 +1460,18 @@ msgid "Workspace layout"
 msgstr "Workspace layout"
 
 #: src/components/shell/LayoutToggle.tsx
+msgid "Auto"
+msgstr "Auto"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Auto layout — follows window shape (currently Narrow)"
+msgstr "Auto layout — follows window shape (currently Narrow)"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Auto layout — follows window shape (currently Wide)"
+msgstr "Auto layout — follows window shape (currently Wide)"
+
+#: src/components/shell/LayoutToggle.tsx
 msgid "Wide"
 msgstr "Wide"
 
@@ -1467,16 +1488,16 @@ msgid "Narrow (portrait) layout — panes stacked vertically (⇧L)"
 msgstr "Narrow (portrait) layout — panes stacked vertically (⇧L)"
 
 #: src/components/shell/LayoutToggle.tsx
-msgid "Pane sizes and order reset to defaults."
-msgstr "Pane sizes and order reset to defaults."
+msgid "Pane sizes, order and collapsed state reset to defaults."
+msgstr "Pane sizes, order and collapsed state reset to defaults."
 
 #: src/components/shell/LayoutToggle.tsx
 msgid "Reset pane layout"
 msgstr "Reset pane layout"
 
 #: src/components/shell/LayoutToggle.tsx
-msgid "Reset pane sizes and order to defaults"
-msgstr "Reset pane sizes and order to defaults"
+msgid "Reset pane sizes, order and collapsed state to defaults"
+msgstr "Reset pane sizes, order and collapsed state to defaults"
 
 #: src/components/shell/LiveSearchReadout.tsx
 msgid "{engine} has searched this position for {elapsed}, to depth {depth}"
@@ -3292,7 +3313,6 @@ msgid "Panes"
 msgstr "Panes"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/game/GamePage.tsx
 msgid "Notes & Book"
 msgstr "Notes & Book"
 
@@ -4080,7 +4100,6 @@ msgid "This game"
 msgstr "This game"
 
 #: src/routes/correspondence/components/NotesPane.tsx
-#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/NotesTrack.tsx
 msgid "Book"
 msgstr "Book"
@@ -4295,6 +4314,10 @@ msgstr "Tasks are still out on the positions under this move"
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "{0} of {1}"
 msgstr "{0} of {1}"
+
+#: src/routes/correspondence/components/TreePane.tsx
+msgid "Actions for {moveLabel}"
+msgstr "Actions for {moveLabel}"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Own"
@@ -6075,9 +6098,21 @@ msgid "Add this game to your library to write notes on it."
 msgstr "Add this game to your library to write notes on it."
 
 #: src/routes/game/GamePage.tsx
+msgid "Maia & Engine"
+msgstr "Maia & Engine"
+
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/EvalGraph.tsx
 msgid "Evaluation"
 msgstr "Evaluation"
+
+#: src/routes/game/GamePage.tsx
+msgid "Moves & Book"
+msgstr "Moves & Book"
+
+#: src/routes/game/GamePage.tsx
+msgid "Moves & Notes"
+msgstr "Moves & Notes"
 
 #: src/routes/game/GamePage.tsx
 msgid "Moves and notes width"
@@ -6379,10 +6414,6 @@ msgstr "along its line"
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "{0}s a move"
 msgstr "{0}s a move"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Maia"
-msgstr "Maia"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "Maia and engine width"
@@ -6987,6 +7018,10 @@ msgid "{count, plural, one {Delete # game…} other {Delete # games…}}"
 msgstr "{count, plural, one {Delete # game…} other {Delete # games…}}"
 
 #: src/routes/games/GamesPage.tsx
+msgid "New collection from this game…"
+msgstr "New collection from this game…"
+
+#: src/routes/games/GamesPage.tsx
 msgid "Edit collection…"
 msgstr "Edit collection…"
 
@@ -7404,6 +7439,14 @@ msgstr "Select game {id}"
 #: src/routes/games/components/GameRow.tsx
 msgid "Unknown opening"
 msgstr "Unknown opening"
+
+#: src/routes/games/components/GameRow.tsx
+msgid "More actions for game {id}"
+msgstr "More actions for game {id}"
+
+#: src/routes/games/components/GameRow.tsx
+msgid "More actions"
+msgstr "More actions"
 
 #: src/routes/games/components/GameRow.tsx
 msgid "Delete game {id}"

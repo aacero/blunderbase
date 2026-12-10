@@ -2,7 +2,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Check, Copy, Pin, PinOff, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { PaneDragHandle } from '@/components/layout/DraggablePane'
+import { PaneCollapseButton, PaneDragHandle } from '@/components/layout/DraggablePane'
 import type { Classification, MoveRow } from '@/lib/api/types'
 import { GLYPHS, glyphFor, isFlagged } from '@/lib/chess/classification'
 import { formatScore, formatWinLoss, type Score } from '@/lib/chess/evaluation'
@@ -267,6 +267,7 @@ export function MoveList({
       // width, which only a container query can read.
       <div className={cn(TAB_ROW, '@container')}>
         <PaneDragHandle className="ml-1 self-center" />
+        <PaneCollapseButton className="self-center" />
         {/* A plain title where a tab would stand, in a tab's own type and inset so the strip
             lines up with the tabbed strips around it — not a tablist of one, which would
             announce a choice there is none of. */}

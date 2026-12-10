@@ -18,7 +18,7 @@ import { SideDot } from '@/components/badges/SideDot'
 import { Board, type BoardArrow, type BoardSquare } from '@/components/board/Board'
 import { BoardSettingsButton } from '@/components/board/BoardSettings'
 import { AnalyseButton } from '@/components/analysis/AnalyseButton'
-import { PaneDragHandle } from '@/components/layout/DraggablePane'
+import { PaneCollapseButton, PaneDragHandle } from '@/components/layout/DraggablePane'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import type { Color, GameRunSummary, GameSummary, MoveRow, RunResponse } from '@/lib/api/types'
@@ -26,6 +26,7 @@ import { glyphFor } from '@/lib/chess/classification'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { materialBalance, type CapturedRole, type MaterialBalance } from '@/lib/chess/material'
 import { useBoardArrowPrefs } from '@/lib/board/arrowPrefs'
+import { useSwipeStep } from '@/lib/board/swipeStep'
 import { useWheelStep } from '@/lib/board/wheelStep'
 import type { LayoutMode } from '@/lib/ui/layoutMode'
 import { cn } from '@/lib/utils'
@@ -375,10 +376,11 @@ export function BoardPanel({
     return drawn
   }, [hoverMove, standing])
 
-  // Wheeling over the board steps the game. The gesture is `useWheelStep`'s, shared with the
-  // eval curve, so the two surfaces on this page answer a wheel identically.
+  // Wheeling or touch-swiping over the board column steps the game. Swiping ignores touches
+  // starting on a chess `<piece>` so dragging a piece on a touchscreen stays uninterrupted.
   const column = useRef<HTMLDivElement>(null)
   useWheelStep(column, { cursor, onSeek, onStep })
+  useSwipeStep(column, { cursor, onSeek, onStep, interactiveBoard: Boolean(onPlayMove) })
 
   // Off the game line the board shows the analysis line's own position, and its last move
   // is the one the reader just played rather than the game's. At the head of a line — walked
@@ -483,10 +485,14 @@ export function BoardPanel({
         // the control row under it fits on one line again.
         tools={
           inRow ? (
-            <PaneDragHandle />
+            <>
+              <PaneDragHandle />
+              <PaneCollapseButton />
+            </>
           ) : (
             <>
               <PaneDragHandle />
+              <PaneCollapseButton />
               {tools}
             </>
           )
@@ -782,7 +788,7 @@ export function BoardPanel({
             is the ordinary library game opened from the library. */}
         <RowMenu items={menu} />
 
-        <div className="flex-1 max-md:hidden" />
+        <div className={cn('flex-1 max-md:hidden', layoutMode === 'narrow' && 'hidden')} />
         {/*
           The readouts ride the bottom player row on the desktop. Here only where there is no
           such row — and below `md` not at all: `MobileGameView`'s header carries both,
@@ -800,7 +806,12 @@ export function BoardPanel({
           </>
         ) : null}
 
-        <div className="flex flex-none items-center gap-2 max-md:order-first max-md:gap-1.5">
+        <div
+          className={cn(
+            'flex flex-none items-center gap-2 max-md:order-first max-md:gap-1.5',
+            layoutMode === 'narrow' && 'order-first gap-1.5',
+          )}
+        >
           <ButtonGroup label={t`Move navigation`} className={TRANSPORT_GROUP}>
             <TransportButton
               label={t`First`}

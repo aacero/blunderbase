@@ -128,7 +128,6 @@ msgstr "Der Analysedurchlauf endet nach {budget} Knoten."
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/routes/board/LineCard.tsx
-#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/MoveList.tsx
 #: src/routes/games/components/columns.ts
@@ -857,6 +856,16 @@ msgstr "Bereich „{0}“ zum Umsortieren ziehen"
 msgid "Drag to move {0} pane"
 msgstr "Ziehen, um den Bereich „{0}“ zu verschieben"
 
+#. placeholder {0}: meta.label
+#: src/components/layout/DraggablePane.tsx
+msgid "Expand {0} pane"
+msgstr "Bereich „{0}“ aufklappen"
+
+#. placeholder {0}: meta.label
+#: src/components/layout/DraggablePane.tsx
+msgid "Collapse {0} pane"
+msgstr "Bereich „{0}“ einklappen"
+
 #: src/components/layout/PaneSplitter.tsx
 msgid "Drag to resize · double-click to reset"
 msgstr "Ziehen zum Anpassen · Doppelklick setzt zurück"
@@ -1451,6 +1460,18 @@ msgid "Workspace layout"
 msgstr "Arbeitsbereich-Layout"
 
 #: src/components/shell/LayoutToggle.tsx
+msgid "Auto"
+msgstr "Auto"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Auto layout — follows window shape (currently Narrow)"
+msgstr "Automatisches Layout – folgt dem Fensterformat (derzeit Schmal)"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Auto layout — follows window shape (currently Wide)"
+msgstr "Automatisches Layout – folgt dem Fensterformat (derzeit Breit)"
+
+#: src/components/shell/LayoutToggle.tsx
 msgid "Wide"
 msgstr "Breit"
 
@@ -1467,16 +1488,16 @@ msgid "Narrow (portrait) layout — panes stacked vertically (⇧L)"
 msgstr "Schmales Layout (Hochformat) – Bereiche untereinander (⇧L)"
 
 #: src/components/shell/LayoutToggle.tsx
-msgid "Pane sizes and order reset to defaults."
-msgstr "Größen und Reihenfolge der Bereiche wurden zurückgesetzt."
+msgid "Pane sizes, order and collapsed state reset to defaults."
+msgstr "Größen, Reihenfolge und Klappzustand der Bereiche wurden zurückgesetzt."
 
 #: src/components/shell/LayoutToggle.tsx
 msgid "Reset pane layout"
 msgstr "Bereichs-Layout zurücksetzen"
 
 #: src/components/shell/LayoutToggle.tsx
-msgid "Reset pane sizes and order to defaults"
-msgstr "Größen und Reihenfolge der Bereiche auf Standard zurücksetzen"
+msgid "Reset pane sizes, order and collapsed state to defaults"
+msgstr "Größen, Reihenfolge und Klappzustand der Bereiche zurücksetzen"
 
 #: src/components/shell/LiveSearchReadout.tsx
 msgid "{engine} has searched this position for {elapsed}, to depth {depth}"
@@ -3292,7 +3313,6 @@ msgid "Panes"
 msgstr "Bereiche"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
-#: src/routes/game/GamePage.tsx
 msgid "Notes & Book"
 msgstr "Notizen & Buch"
 
@@ -4080,7 +4100,6 @@ msgid "This game"
 msgstr "Diese Partie"
 
 #: src/routes/correspondence/components/NotesPane.tsx
-#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/NotesTrack.tsx
 msgid "Book"
 msgstr "Buch"
@@ -4295,6 +4314,10 @@ msgstr "Auf den Stellungen unter diesem Zug sind noch Aufgaben unterwegs"
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "{0} of {1}"
 msgstr "{0} von {1}"
+
+#: src/routes/correspondence/components/TreePane.tsx
+msgid "Actions for {moveLabel}"
+msgstr "Aktionen für {moveLabel}"
 
 #: src/routes/correspondence/components/TreePane.tsx
 msgid "Own"
@@ -6075,9 +6098,21 @@ msgid "Add this game to your library to write notes on it."
 msgstr "Notizen gibt es, sobald die Partie in deiner Bibliothek ist."
 
 #: src/routes/game/GamePage.tsx
+msgid "Maia & Engine"
+msgstr "Maia & Engine"
+
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/EvalGraph.tsx
 msgid "Evaluation"
 msgstr "Bewertung"
+
+#: src/routes/game/GamePage.tsx
+msgid "Moves & Book"
+msgstr "Züge & Buch"
+
+#: src/routes/game/GamePage.tsx
+msgid "Moves & Notes"
+msgstr "Züge & Notizen"
 
 #: src/routes/game/GamePage.tsx
 msgid "Moves and notes width"
@@ -6379,10 +6414,6 @@ msgstr "entlang seiner Variante"
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "{0}s a move"
 msgstr "{0} s pro Zug"
-
-#: src/routes/game/components/MaiaPanel.tsx
-msgid "Maia"
-msgstr "Maia"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "Maia and engine width"
@@ -6987,6 +7018,10 @@ msgid "{count, plural, one {Delete # game…} other {Delete # games…}}"
 msgstr "{count, plural, one {# Partie löschen …} other {# Partien löschen …}}"
 
 #: src/routes/games/GamesPage.tsx
+msgid "New collection from this game…"
+msgstr "Neue Sammlung aus dieser Partie…"
+
+#: src/routes/games/GamesPage.tsx
 msgid "Edit collection…"
 msgstr "Sammlung bearbeiten …"
 
@@ -7404,6 +7439,14 @@ msgstr "Partie {id} auswählen"
 #: src/routes/games/components/GameRow.tsx
 msgid "Unknown opening"
 msgstr "Unbekannte Eröffnung"
+
+#: src/routes/games/components/GameRow.tsx
+msgid "More actions for game {id}"
+msgstr "Weitere Aktionen für Partie {id}"
+
+#: src/routes/games/components/GameRow.tsx
+msgid "More actions"
+msgstr "Weitere Aktionen"
 
 #: src/routes/games/components/GameRow.tsx
 msgid "Delete game {id}"

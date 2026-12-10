@@ -48,12 +48,13 @@ describe('LayoutToggle', () => {
     vi.unstubAllGlobals()
   })
 
-  it('switches between wide and narrow modes on click', async () => {
+  it('switches between auto, wide and narrow modes on click', async () => {
     const user = userEvent.setup()
     render(<Harness />)
 
     expect(screen.getByTestId('mode')).toHaveTextContent('wide')
-    expect(screen.getByRole('radio', { name: 'Wide' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Wide' })).toHaveAttribute('aria-checked', 'false')
     expect(screen.getByRole('radio', { name: 'Narrow' })).toHaveAttribute('aria-checked', 'false')
 
     await user.click(screen.getByRole('radio', { name: 'Narrow' }))
@@ -62,6 +63,10 @@ describe('LayoutToggle', () => {
 
     await user.click(screen.getByRole('radio', { name: 'Wide' }))
     expect(screen.getByTestId('mode')).toHaveTextContent('wide')
+    expect(screen.getByRole('radio', { name: 'Wide' })).toHaveAttribute('aria-checked', 'true')
+
+    await user.click(screen.getByRole('radio', { name: 'Auto' }))
+    expect(screen.getByRole('radio', { name: 'Auto' })).toHaveAttribute('aria-checked', 'true')
   })
 
   it('toggles via Shift+L outside text inputs, and ignores it while typing', async () => {

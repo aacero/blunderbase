@@ -37,7 +37,7 @@ import {
 } from '@dnd-kit/core'
 import type { SyntheticListenerMap } from '@dnd-kit/core/dist/hooks/utilities'
 import { useLingui } from '@lingui/react/macro'
-import { GripVertical } from 'lucide-react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, GripVertical } from 'lucide-react'
 import {
   createContext,
   useCallback,
@@ -56,6 +56,7 @@ import { cn } from '@/lib/utils'
 interface ActiveDrag {
   id: string
   label: string
+  width: number | null
 }
 
 interface HoverTarget {
@@ -70,6 +71,9 @@ interface PaneDragMeta {
   attributes: DraggableAttributes
   listeners: SyntheticListenerMap | undefined
   isDragging: boolean
+  collapsed: boolean
+  collapseAxis: 'vertical' | 'horizontal'
+  onToggleCollapse?: () => void
 }
 
 const PaneDragMetaContext = createContext<PaneDragMeta | null>(null)
@@ -179,7 +183,17 @@ export function PaneDragGroup({
     const id = String(event.active.id)
     const label =
       typeof event.active.data.current?.label === 'string' ? event.active.data.current.label : id
-    setActive({ id, label })
+    const initialWidth = event.active.rect.current.initial?.width ?? 0
+    const escapedId =
+      typeof CSS !== 'undefined' && typeof CSS.escape === 'function'
+        ? CSS.escape(id)
+        : id.replace(/"/g, '\\"')
+    const measuredWidth =
+      initialWidth > 0
+        ? initialWidth
+        : (document.querySelector(`[data-pane-id="${escapedId}"]`)?.getBoundingClientRect().width ??
+          0)
+    setActive({ id, label, width: measuredWidth > 0 ? Math.round(measuredWidth) : null })
     hoverRef.current = null
     setHover(null)
   }, [])
@@ -235,10 +249,18 @@ export function PaneDragGroup({
           {children}
           <DragOverlay dropAnimation={null}>
             {active ? (
-              <div className="pointer-events-none inline-flex items-center gap-1.5 rounded-md border border-edge-strong bg-panel px-2.5 py-1.5 text-data font-medium text-ink shadow-[0_0.5rem_1.5rem_var(--bb-shadow)]">
-                <GripVertical className="size-3.5 text-accent-teal" aria-hidden />
-                <span>{active.label}</span>
-                {hint ? <span className="text-label font-normal text-dim">· {hint}</span> : null}
+              <div
+                data-testid="pane-drag-overlay"
+                style={active.width ? { width: `${active.width}px` } : undefined}
+                className="pointer-events-none flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-md border border-accent-teal/70 bg-panel/90 px-3 py-2 text-data font-medium text-ink shadow-[0_0.75rem_2rem_var(--bb-shadow)] backdrop-blur-sm"
+              >
+                <GripVertical className="size-3.5 flex-none text-accent-teal" aria-hidden />
+                <span className="truncate">{active.label}</span>
+                {hint ? (
+                  <span className="ml-auto flex-none text-label font-normal text-dim">
+                    · {hint}
+                  </span>
+                ) : null}
               </div>
             ) : null}
           </DragOverlay>
@@ -259,6 +281,9 @@ export function PaneSlot({
   id,
   label,
   disabled = false,
+  collapsed = false,
+  collapseAxis = 'vertical',
+  onToggleCollapse,
   className,
   style,
   onNodeRef,
@@ -266,9 +291,18 @@ export function PaneSlot({
   children,
 }: {
   id: string
-  /** Human-readable pane name shown in the floating drag pill and ARIA label. */
+  /** Human-readable pane name shown in the floating drag shadow, collapsed strip and ARIA labels. */
   label: string
   disabled?: boolean
+  /** When true, folds the pane down to a compact header strip while keeping it draggable. */
+  collapsed?: boolean
+  /**
+   * Direction the pane collapses along: `'vertical'` folds to a slim horizontal strip inside
+   * a stacked column, while `'horizontal'` folds to a narrow vertical rail inside a
+   * side-by-side row so its sibling takes the full width.
+   */
+  collapseAxis?: 'vertical' | 'horizontal'
+  onToggleCollapse?: () => void
   className?: string
   style?: CSSProperties
   /** Optional callback receiving the rendered element (e.g. for measuring width/height). */
@@ -304,8 +338,11 @@ export function PaneSlot({
   )
 
   const meta = useMemo<PaneDragMeta | null>(
-    () => (disabled ? null : { id, label, attributes, listeners, isDragging }),
-    [disabled, id, label, attributes, listeners, isDragging],
+    () =>
+      disabled
+        ? null
+        : { id, label, attributes, listeners, isDragging, collapsed, collapseAxis, onToggleCollapse },
+    [disabled, id, label, attributes, listeners, isDragging, collapsed, collapseAxis, onToggleCollapse],
   )
 
   const targetActive = isOver && active !== null && String(active.id) !== id
@@ -315,6 +352,9 @@ export function PaneSlot({
       : 'center'
     : null
 
+  const collapsedVertical = collapsed && collapseAxis === 'vertical'
+  const collapsedHorizontal = collapsed && collapseAxis === 'horizontal'
+
   return (
     <PaneDragActivatorContext.Provider value={disabled ? null : setActivatorNodeRef}>
       <PaneDragMetaContext.Provider value={meta}>
@@ -323,8 +363,9 @@ export function PaneSlot({
           data-testid={testId}
           data-pane-id={id}
           data-pane-dragging={isDragging ? '' : undefined}
+          data-pane-collapsed={collapsed ? '' : undefined}
           data-pane-over={zone ?? undefined}
-          style={style}
+          style={collapsed ? undefined : style}
           className={cn(
             'relative',
             isDragging && 'opacity-60',
@@ -334,10 +375,32 @@ export function PaneSlot({
               'after:pointer-events-none after:absolute after:inset-x-0 after:top-0 after:z-20 after:h-1/2 after:border-t-[0.1875rem] after:border-t-accent-teal after:bg-selected/25',
             zone === 'bottom' &&
               'after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:z-20 after:h-1/2 after:border-b-[0.1875rem] after:border-b-accent-teal after:bg-selected/25',
-            className,
+            collapsedVertical
+              ? 'flex h-[2.1875rem] min-h-0 w-full flex-none items-center gap-1.5 overflow-hidden border-y border-hairline bg-panel px-2'
+              : collapsedHorizontal
+                ? 'flex min-h-0 w-9 flex-none flex-col items-center gap-2 overflow-hidden border-x border-hairline bg-panel py-2'
+                : className,
           )}
         >
-          {children}
+          {collapsed ? (
+            collapsedHorizontal ? (
+              <>
+                <PaneDragHandle />
+                <PaneCollapseButton />
+                <span className="select-none text-label font-medium text-soft [writing-mode:vertical-rl] rotate-180">
+                  {label}
+                </span>
+              </>
+            ) : (
+              <>
+                <PaneDragHandle />
+                <PaneCollapseButton />
+                <span className="min-w-0 truncate text-label font-medium text-soft">{label}</span>
+              </>
+            )
+          ) : (
+            children
+          )}
         </div>
       </PaneDragMetaContext.Provider>
     </PaneDragActivatorContext.Provider>
@@ -373,6 +436,42 @@ export function PaneDragHandle({ className }: { className?: string }) {
       )}
     >
       <GripVertical className="size-3.5" aria-hidden />
+    </Button>
+  )
+}
+
+/**
+ * Quiet chevron placed beside `<PaneDragHandle />` to collapse or expand the enclosing
+ * `<PaneSlot>`. Renders nothing unless the slot wired `onToggleCollapse` (so phones and
+ * non-collapsible surfaces stay clean).
+ */
+export function PaneCollapseButton({ className }: { className?: string }) {
+  const { t } = useLingui()
+  const meta = useContext(PaneDragMetaContext)
+  if (!meta?.onToggleCollapse) return null
+
+  const Icon =
+    meta.collapseAxis === 'horizontal'
+      ? meta.collapsed
+        ? ChevronRight
+        : ChevronLeft
+      : meta.collapsed
+        ? ChevronDown
+        : ChevronUp
+
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      onClick={meta.onToggleCollapse}
+      data-testid={`pane-collapse-${meta.id}`}
+      aria-expanded={!meta.collapsed}
+      aria-label={meta.collapsed ? t`Expand ${meta.label} pane` : t`Collapse ${meta.label} pane`}
+      title={meta.collapsed ? t`Expand ${meta.label} pane` : t`Collapse ${meta.label} pane`}
+      className={cn('size-5 flex-none text-faint hover:text-ink', className)}
+    >
+      <Icon className="size-3.5" aria-hidden />
     </Button>
   )
 }

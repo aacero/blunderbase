@@ -44,7 +44,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { Board } from '@/components/board/Board'
-import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import {
+  PaneCollapseButton,
+  PaneDragGroup,
+  PaneDragHandle,
+  PaneSlot,
+} from '@/components/layout/DraggablePane'
 import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { LichessConnectCard } from '@/components/lichess/ConnectLichess'
 import { SetPageChrome } from '@/components/shell/PageChrome'
@@ -62,7 +67,13 @@ import { SPEEDS } from '@/lib/api/types'
 import type { Color, ExplorerMove } from '@/lib/api/types'
 import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
-import { rootPx, usePaneOrder, usePaneRatio, usePaneSize } from '@/lib/ui/paneLayout'
+import {
+  rootPx,
+  useCollapsedPanes,
+  usePaneOrder,
+  usePaneRatio,
+  usePaneSize,
+} from '@/lib/ui/paneLayout'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
@@ -191,6 +202,7 @@ export function ExplorerPage() {
     `blunderbase.pane.explorer.order.${layoutMode}`,
     ['board', 'tree'],
   )
+  const collapsed = useCollapsedPanes(`blunderbase.pane.explorer.${layoutMode}.collapsed`)
   const boardWidth = usePaneSize({
     storageKey: 'blunderbase.pane.explorer.wide.boardWidth',
     min: 20,
@@ -405,17 +417,23 @@ export function ExplorerPage() {
   }, [tagged?.eco, scope, ownFilter, period, range])
 
   const boardFirst = paneOrder.order[0] === 'board'
+  const boardCollapsed = !mobile && collapsed.isCollapsed('board')
+  const treeCollapsed = !mobile && collapsed.isCollapsed('tree')
+  const collapseAxis = narrow ? 'vertical' : 'horizontal'
   const boardPane = (
     <PaneSlot
       key="board"
       id="board"
       label={t`Board`}
       disabled={mobile}
+      collapsed={boardCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('board')}
       onNodeRef={(node) => {
         boardPaneRef.current = node
       }}
       style={
-        mobile
+        mobile || treeCollapsed
           ? undefined
           : narrow
             ? { flexBasis: `${(boardHeight.ratio ?? 0.48) * 100}%` }
@@ -424,15 +442,17 @@ export function ExplorerPage() {
               : undefined
       }
       className={cn(
-        'flex min-h-0 flex-none flex-col gap-3.5',
+        'flex min-h-0 flex-col gap-3.5',
         mobile
-          ? 'w-full'
-          : narrow
-            ? 'min-h-[14rem] w-full overflow-y-auto px-5 py-3'
-            : cn(
-                'overflow-y-auto px-5 py-[1.125rem]',
-                boardWidth.size === null && 'w-[31.25rem]',
-              ),
+          ? 'w-full flex-none'
+          : treeCollapsed
+            ? 'min-w-0 flex-1 overflow-y-auto px-5 py-3'
+            : narrow
+              ? 'min-h-[14rem] w-full flex-none overflow-y-auto px-5 py-3'
+              : cn(
+                  'flex-none overflow-y-auto px-5 py-[1.125rem]',
+                  boardWidth.size === null && 'w-[31.25rem]',
+                ),
       )}
     >
       <div className="flex flex-col gap-[0.4375rem]">
@@ -443,6 +463,7 @@ export function ExplorerPage() {
         */}
         <div className="flex items-center gap-2">
           <PaneDragHandle />
+          <PaneCollapseButton />
           <h2 className="text-heading font-semibold text-ink">
             {opening?.name ??
               (line.steps.length === 0 ? t`The initial position` : t`This line`)}
@@ -556,6 +577,9 @@ export function ExplorerPage() {
       id="tree"
       label={t`Move tree`}
       disabled={mobile}
+      collapsed={treeCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('tree')}
       className={cn(
         'flex min-w-0 flex-1 flex-col gap-3.5',
         mobile
@@ -568,6 +592,7 @@ export function ExplorerPage() {
       <div className="@container flex flex-none flex-col gap-2">
         <div className="flex items-center gap-2 max-md:flex-wrap">
           <PaneDragHandle />
+          <PaneCollapseButton />
           <span className="text-data font-semibold text-ink">
             {source === 'mine'
               ? t`Your move tree from here`
@@ -698,7 +723,7 @@ export function ExplorerPage() {
           )}
         >
           {mobile || boardFirst ? boardPane : treePane}
-          {mobile ? null : narrow ? (
+          {mobile || boardCollapsed || treeCollapsed ? null : narrow ? (
             <PaneSplitter
               orientation="horizontal"
               label={t`Board pane height`}

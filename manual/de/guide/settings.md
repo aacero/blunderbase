@@ -191,16 +191,17 @@ dem Schalter; ein Auge darin zeigt, wie er steht.
 
 ## Arbeitsbereich-Layout { #workspace-layout }
 
-Die Auswahl **Breit / Schmal** neben **Engine ausblenden** in der Titelleiste – oder `⇧L`
-von überall – schaltet alle mehrteiligen Ansichten (Partie, Explorer, Brett, Repertoire,
-Fernschach und Übersicht) zwischen nebeneinanderliegendem Querformat und untereinander
-gestapeltem Hochformat um. Die Einstellung gilt für diesen Browser.
+Die Auswahl **Auto / Breit / Schmal** neben **Engine ausblenden** in der Titelleiste – oder
+`⇧L` von überall – schaltet alle mehrteiligen Ansichten (Partie, Explorer, Brett,
+Repertoire, Fernschach und Übersicht) zwischen automatischer Ausrichtung (passend zum
+Fensterformat), nebeneinanderliegendem Querformat und untereinander gestapeltem Hochformat
+um. Die Einstellung gilt für diesen Browser.
 
 Jede Trennlinie zwischen Bereichen lässt sich zum Anpassen der Größe ziehen (Doppelklick
-setzt zurück), und jeder Bereich lässt sich an seinem Ziehgriff (`⋮⋮`) auf einen anderen
-ziehen, um ihn zu tauschen oder neu anzuordnen. Sobald ein Bereich angepasst wurde,
-erscheint neben **Breit / Schmal** das Symbol **Bereichs-Layout zurücksetzen**, um alle
-Bereiche wieder auf den Standard zurückzusetzen.
+setzt zurück), jeder Bereich lässt sich an seinem Ziehgriff (`⋮⋮`) tauschen oder über bzw.
+unter einem anderen andocken, und der Pfeil daneben klappt einzelne Bereiche platzsparend
+ein. Sobald ein Bereich angepasst wurde, erscheint neben der Layout-Auswahl das Symbol
+**Bereichs-Layout zurücksetzen**, um alle Bereiche wieder auf den Standard zurückzusetzen.
 
 Ausgeblendet verliert die Partieansicht den Bewertungsbalken und die Bewertung, die
 `??`-Markierungen und die eingefärbten Zeilen, den Bewertungsverlauf, die Bereiche von

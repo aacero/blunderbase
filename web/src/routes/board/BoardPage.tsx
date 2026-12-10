@@ -9,7 +9,12 @@ import { StatusDot } from '@/components/badges/StatusDot'
 import { Board, type BoardOrientation, type Square } from '@/components/board/Board'
 import { BOARD_SETTINGS_ID, BoardSettingsButton } from '@/components/board/BoardSettings'
 import { MiniBoard } from '@/components/board/MiniBoard'
-import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import {
+  PaneCollapseButton,
+  PaneDragGroup,
+  PaneDragHandle,
+  PaneSlot,
+} from '@/components/layout/DraggablePane'
 import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { PositionKnowledge } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
@@ -34,7 +39,13 @@ import { useEvents, useLiveUpdates } from '@/lib/events/EventsProvider'
 import { useFeatures } from '@/lib/features'
 import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
-import { rootPx, usePaneOrder, usePaneRatio, usePaneSize } from '@/lib/ui/paneLayout'
+import {
+  rootPx,
+  useCollapsedPanes,
+  usePaneOrder,
+  usePaneRatio,
+  usePaneSize,
+} from '@/lib/ui/paneLayout'
 import { useBoardKeys } from '@/routes/game/useBoardKeys'
 import { cn } from '@/lib/utils'
 
@@ -140,6 +151,7 @@ export function BoardPage() {
     `blunderbase.pane.board.order.${layoutMode}`,
     ['board', 'rail'],
   )
+  const collapsed = useCollapsedPanes(`blunderbase.pane.board.${layoutMode}.collapsed`)
   const railWidth = usePaneSize({
     storageKey: 'blunderbase.pane.board.wide.railWidth',
     min: 16,
@@ -345,34 +357,47 @@ export function BoardPage() {
   )
 
   const boardFirst = paneOrder.order[0] === 'board'
+  const boardCollapsed = !mobile && collapsed.isCollapsed('board')
+  const railCollapsed = !mobile && collapsed.isCollapsed('rail')
+  const collapseAxis = narrow ? 'vertical' : 'horizontal'
   const boardPane = (
     <PaneSlot
       key="board"
       id="board"
       label={t`Board`}
       disabled={mobile}
+      collapsed={boardCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('board')}
       onNodeRef={(node) => {
         boardPaneRef.current = node
       }}
       style={
-        narrow
+        narrow && !railCollapsed
           ? {
               flexBasis: `${(boardHeight.ratio ?? 0.5) * 100}%`,
               containerType: 'size',
             }
-          : undefined
+          : narrow
+            ? { containerType: 'size' }
+            : undefined
       }
       className={cn(
         'flex min-h-0 min-w-0 items-center justify-center',
         mobile
           ? 'flex-none'
           : narrow
-            ? 'min-h-[14rem] flex-none px-5 py-2'
+            ? railCollapsed
+              ? 'min-h-[14rem] flex-1 px-5 py-2'
+              : 'min-h-[14rem] flex-none px-5 py-2'
             : 'flex-1 px-5 pb-4.5',
       )}
     >
       {mobile ? null : (
-        <PaneDragHandle className="absolute top-1 left-2 z-10" />
+        <div className="absolute top-1 left-2 z-10 flex items-center gap-0.5">
+          <PaneDragHandle />
+          <PaneCollapseButton />
+        </div>
       )}
       {live.isPending ? (
         <Skeleton
@@ -456,11 +481,14 @@ export function BoardPage() {
       id="rail"
       label={t`Analysis`}
       disabled={mobile}
+      collapsed={railCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('rail')}
       onNodeRef={(node) => {
         railPaneRef.current = node
       }}
       style={
-        !mobile && !narrow && railWidth.size !== null
+        !mobile && !narrow && !boardCollapsed && railWidth.size !== null
           ? { flexBasis: `${railWidth.size}rem` }
           : undefined
       }
@@ -468,18 +496,21 @@ export function BoardPage() {
         'flex min-h-0 flex-col',
         mobile
           ? 'w-full flex-none overflow-visible'
-          : narrow
-            ? 'min-h-[12rem] flex-1 overflow-y-auto px-5 py-3'
-            : cn(
-                'flex-none overflow-y-auto px-4 pb-4.5',
-                railWidth.size === null && 'w-[22.5rem]',
-              ),
+          : boardCollapsed
+            ? 'min-w-0 flex-1 overflow-y-auto px-5 py-3'
+            : narrow
+              ? 'min-h-[12rem] flex-1 overflow-y-auto px-5 py-3'
+              : cn(
+                  'flex-none overflow-y-auto px-4 pb-4.5',
+                  railWidth.size === null && 'w-[22.5rem]',
+                ),
       )}
     >
       <aside className="flex flex-col gap-4">
         {mobile ? null : (
           <div className="flex items-center gap-1.5">
             <PaneDragHandle />
+            <PaneCollapseButton />
             <span className="text-label font-medium text-dim">
               <Trans>Analysis & position</Trans>
             </span>
@@ -669,7 +700,7 @@ export function BoardPage() {
           )}
         >
           {mobile || boardFirst ? boardPane : railPane}
-          {mobile ? null : narrow ? (
+          {mobile || boardCollapsed || railCollapsed ? null : narrow ? (
             <PaneSplitter
               orientation="horizontal"
               label={t`Board pane height`}

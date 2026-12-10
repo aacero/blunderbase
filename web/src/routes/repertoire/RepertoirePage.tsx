@@ -60,7 +60,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Board, type BoardArrow } from '@/components/board/Board'
-import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import {
+  PaneCollapseButton,
+  PaneDragGroup,
+  PaneDragHandle,
+  PaneSlot,
+} from '@/components/layout/DraggablePane'
 import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { PositionNotesCard } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
@@ -79,7 +84,13 @@ import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
-import { rootPx, usePaneOrder, usePaneRatio, usePaneSize } from '@/lib/ui/paneLayout'
+import {
+  rootPx,
+  useCollapsedPanes,
+  usePaneOrder,
+  usePaneRatio,
+  usePaneSize,
+} from '@/lib/ui/paneLayout'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { cn } from '@/lib/utils'
 import { LineBreadcrumb } from '@/routes/explorer/components/LineBreadcrumb'
@@ -292,6 +303,7 @@ export function RepertoirePage() {
     `blunderbase.pane.repertoire.order.${layoutMode}`,
     ['board', 'tree'],
   )
+  const collapsed = useCollapsedPanes(`blunderbase.pane.repertoire.${layoutMode}.collapsed`)
   const boardWidth = usePaneSize({
     storageKey: 'blunderbase.pane.repertoire.wide.boardWidth',
     min: 20,
@@ -309,17 +321,23 @@ export function RepertoirePage() {
   })
 
   const boardFirst = paneOrder.order[0] === 'board'
+  const boardCollapsed = !mobile && collapsed.isCollapsed('board')
+  const treeCollapsed = !mobile && collapsed.isCollapsed('tree')
+  const collapseAxis = narrow ? 'vertical' : 'horizontal'
   const boardPane = (
     <PaneSlot
       key="board"
       id="board"
       label={t`Board`}
       disabled={mobile}
+      collapsed={boardCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('board')}
       onNodeRef={(node) => {
         boardPaneRef.current = node
       }}
       style={
-        mobile
+        mobile || treeCollapsed
           ? undefined
           : narrow
             ? { flexBasis: `${(boardHeight.ratio ?? 0.48) * 100}%` }
@@ -328,20 +346,23 @@ export function RepertoirePage() {
               : undefined
       }
       className={cn(
-        'flex min-h-0 flex-none flex-col gap-3.5',
+        'flex min-h-0 flex-col gap-3.5',
         mobile
-          ? 'w-full overflow-visible'
-          : narrow
-            ? 'min-h-[14rem] w-full overflow-y-auto px-5 py-3'
-            : cn(
-                'overflow-y-auto px-5 py-[1.125rem]',
-                boardWidth.size === null && 'w-[31.25rem]',
-              ),
+          ? 'w-full flex-none overflow-visible'
+          : treeCollapsed
+            ? 'min-w-0 flex-1 overflow-y-auto px-5 py-3'
+            : narrow
+              ? 'min-h-[14rem] w-full flex-none overflow-y-auto px-5 py-3'
+              : cn(
+                  'flex-none overflow-y-auto px-5 py-[1.125rem]',
+                  boardWidth.size === null && 'w-[31.25rem]',
+                ),
       )}
     >
       <div className="flex flex-col gap-[0.4375rem]">
         <div className="flex items-center gap-2">
           <PaneDragHandle />
+          <PaneCollapseButton />
           <h2 className="text-heading font-semibold text-ink">
             {color === 'white' ? (
               <Trans>White repertoire</Trans>
@@ -464,6 +485,9 @@ export function RepertoirePage() {
       id="tree"
       label={t`Repertoire tree`}
       disabled={mobile}
+      collapsed={treeCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('tree')}
       className={cn(
         'flex min-w-0 flex-1 flex-col gap-3.5',
         mobile
@@ -476,6 +500,7 @@ export function RepertoirePage() {
       <div className="flex min-w-0 max-w-[52rem] flex-1 flex-col gap-3.5 max-md:max-w-none">
         <div className="flex flex-none items-center gap-2">
           <PaneDragHandle />
+          <PaneCollapseButton />
           <span className="whitespace-nowrap text-data font-semibold text-ink">
             {color === 'white' ? (
               <Trans>Your white repertoire</Trans>
@@ -580,7 +605,7 @@ export function RepertoirePage() {
           )}
         >
           {mobile || boardFirst ? boardPane : treePane}
-          {mobile ? null : narrow ? (
+          {mobile || boardCollapsed || treeCollapsed ? null : narrow ? (
             <PaneSplitter
               orientation="horizontal"
               label={t`Board pane height`}

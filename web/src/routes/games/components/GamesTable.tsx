@@ -38,6 +38,7 @@ import { RotateCw } from 'lucide-react'
 import type * as React from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import type { ActionMenuItem } from '@/components/ui/action-menu'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -76,6 +77,8 @@ export interface GamesTableProps {
   onDelete: (id: number) => void
   /** The row's right-click menu, in the desktop app only (`useRowContextMenu`). */
   onContextMenu?: (id: number, event: React.MouseEvent) => void
+  /** Per-row overflow menu items for browsers and touch screens. */
+  getRowActions?: (game: GameCard) => readonly ActionMenuItem[]
   status: 'pending' | 'error' | 'success'
   error: Error | null
   onRetry: () => void
@@ -99,6 +102,7 @@ export function GamesTable({
   analysing,
   onDelete,
   onContextMenu,
+  getRowActions,
   status,
   error,
   onRetry,
@@ -357,6 +361,7 @@ export function GamesTable({
                 onAnalyse={onAnalyse}
                 onDelete={onDelete}
                 onContextMenu={onContextMenu}
+                getRowActions={getRowActions}
                 analysing={analysing.has(game.id)}
                 queued={game.queued === true}
                 engineHidden={engineHidden}

@@ -40,6 +40,7 @@ import { ClassificationBadge } from '@/components/badges/ClassificationBadge'
 import { CollectionChips } from '@/components/collections/CollectionChip'
 import { SourceBadge } from '@/components/badges/SourceBadge'
 import { RunBadge } from '@/components/badges/RunBadge'
+import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { ROW, ROW_SELECTED } from '@/components/ui/row'
@@ -402,6 +403,12 @@ export interface GameRowProps {
    * menu is untouched.
    */
   onContextMenu?: (id: number, event: React.MouseEvent) => void
+  /**
+   * Web & touch parity for the row's context menu: rendered behind a quiet `⋯` trigger beside
+   * the row's delete button so browsers and touch screens can reach Queue analysis, collections,
+   * external links and Show the engine without right-clicking.
+   */
+  getRowActions?: (game: GameCard) => readonly ActionMenuItem[]
   analysing: boolean
   /** An analysis run over the game is queued or running: the row says so instead of Analyse. */
   queued?: boolean
@@ -427,6 +434,7 @@ export const GameRow = memo(function GameRow({
   onAnalyse,
   onDelete,
   onContextMenu,
+  getRowActions,
   analysing,
   queued = false,
   engineHidden = false,
@@ -491,6 +499,8 @@ export const GameRow = memo(function GameRow({
     },
   }
 
+  const rowActions = getRowActions ? getRowActions(game) : undefined
+
   return (
     <div
       role="row"
@@ -527,8 +537,36 @@ export const GameRow = memo(function GameRow({
             key={column.id}
             column={column}
             parts={CELLS[column.id](ctx)}
-            // The row's delete sits at its end, in whichever cell that is (`columnsFor`).
-            tail={column.last ? <DeleteGameButton id={id} onDelete={onDelete} /> : undefined}
+            // The row's delete stays last (`cell.lastElementChild`) with the `⋯` actions menu
+            // immediately before it so browsers and touch screens reach the full row verb set.
+            tail={
+              column.last ? (
+                <>
+                  {rowActions && rowActions.length > 0 ? (
+                    <span
+                      onClick={(event) => event.stopPropagation()}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') event.stopPropagation()
+                      }}
+                      className="inline-flex flex-none"
+                    >
+                      <ActionMenu
+                        iconOnly
+                        variant="ghost"
+                        size="xs"
+                        portal
+                        align="end"
+                        label={t`More actions for game ${id}`}
+                        title={t`More actions`}
+                        items={rowActions}
+                        triggerClassName="flex-none opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 aria-expanded:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100 max-md:opacity-100"
+                      />
+                    </span>
+                  ) : null}
+                  <DeleteGameButton id={id} onDelete={onDelete} />
+                </>
+              ) : undefined
+            }
           />
         ) : null,
       )}

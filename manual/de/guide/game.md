@@ -26,12 +26,15 @@ Jede Trennlinie zwischen Bereichen lässt sich zum Verändern der Größe ziehen
 Brett und Arbeitsbereich, zwischen Maia und Engine, zwischen Zügen und Notizen sowie über
 oder unter dem Engine-Band und dem Bewertungsverlauf. Zeigst du auf eine Linie, wird ihr
 Griff blau; mit Tab erreichst du sie, die Pfeiltasten verschieben sie ein Stück, und ein
-Doppelklick setzt sie auf den Anfang zurück. Außerdem trägt jede Titelleiste einen Ziehgriff (`⋮⋮`), um den Arbeitsbereich umzubauen –
-lass einen Bereich über dem oberen oder unteren Drittel eines anderen (auch des Bretts) los,
-um ihn darüber oder darunter anzudocken, oder in der Mitte, um die Plätze zu tauschen.
-Größen und Reihenfolge merkt sich dieser Browser getrennt für das breite und das schmale
-Layout, und über **Bereichs-Layout zurücksetzen** neben **Breit / Schmal** in der
-Titelleiste lassen sich alle Bereiche auf einmal wiederherstellen.
+Doppelklick setzt sie auf den Anfang zurück. Jeder Bereich (oder jedes Bereichspaar) trägt
+einen Ziehgriff (`⋮⋮`) zum Umbauen des Arbeitsbereichs – lass ihn über dem oberen oder
+unteren Drittel eines anderen Bereichs (auch des Bretts) los, um ihn darüber oder darunter
+anzudocken, oder über der Mitte, um die Plätze zu tauschen – sowie einen Pfeil daneben zum
+Einklappen. Auf Touchscreens blätterst du durch horizontales Wischen über dem Brettbereich
+durch die Züge, ohne Figurenziehen zu stören. Größen, Reihenfolge und Klappzustand merkt
+sich dieser Browser getrennt für das breite und das schmale Layout, und über
+**Bereichs-Layout zurücksetzen** neben **Auto / Breit / Schmal** in der Titelleiste lassen
+sich alle Bereiche auf einmal wiederherstellen.
 
 Die Titelleiste sagt, woher die Partie kommt und wer sie gespielt hat: zuerst die Liste,
 aus der du sie geöffnet hast – **Partien**, ein gespeicherter Filter wie **Partien ›

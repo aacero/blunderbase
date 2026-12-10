@@ -37,7 +37,6 @@ import { ArrowUpRight, Library, SlidersHorizontal } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-import { PaneDragHandle } from '@/components/layout/DraggablePane'
 import { PickerSelect } from '@/components/ui/native-select'
 import { cn } from '@/lib/utils'
 import { SOURCES, type ExplorerSource } from '@/routes/explorer/reference'
@@ -202,7 +201,6 @@ export function NotesTrack({
       className={cn('flex min-h-0 min-w-0 flex-col', composer !== undefined && DOCK, className)}
     >
       <div className={cn(TAB_ROW, '@container')}>
-        <PaneDragHandle className="ml-1 self-center" />
         <PaneTabList label={t`Book and notes`}>
           <PaneTab
             id="notes-track-tab-notes"

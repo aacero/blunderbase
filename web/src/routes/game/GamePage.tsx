@@ -40,9 +40,9 @@ import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
 import {
   notifyPaneLayoutChange,
+  useCollapsedPanes,
   useOnPaneLayoutReset,
   usePaneColumns,
-  usePaneOrder,
   usePaneRatio,
   usePaneSize,
   type DropZone,
@@ -233,8 +233,6 @@ function writeMovesWidth(width: number | null): void {
 }
 
 type GameBlock = 'board' | 'engine' | 'moves-notes' | 'eval'
-type GameMidPane = 'moves' | 'notes'
-type GameEnginePane = 'maia' | 'stockfish'
 
 const DEFAULT_WIDE_COLUMNS: readonly (readonly GameBlock[])[] = [
   ['board'],
@@ -243,24 +241,9 @@ const DEFAULT_WIDE_COLUMNS: readonly (readonly GameBlock[])[] = [
 const DEFAULT_NARROW_COLUMNS: readonly (readonly GameBlock[])[] = [
   ['board', 'engine', 'moves-notes', 'eval'],
 ]
-const DEFAULT_MID_ORDER: readonly GameMidPane[] = ['moves', 'notes']
-const DEFAULT_ENGINE_ORDER: readonly GameEnginePane[] = ['maia', 'stockfish']
 
-function blockForPane(paneId: string): GameBlock | null {
-  if (paneId === 'board') return 'board'
-  if (paneId === 'maia' || paneId === 'stockfish') return 'engine'
-  if (paneId === 'moves' || paneId === 'notes') return 'moves-notes'
-  if (paneId === 'eval') return 'eval'
-  return null
-}
-
-function isHorizontalSiblingPair(a: string, b: string): boolean {
-  return (
-    (a === 'maia' && b === 'stockfish') ||
-    (a === 'stockfish' && b === 'maia') ||
-    (a === 'moves' && b === 'notes') ||
-    (a === 'notes' && b === 'moves')
-  )
+function isGameBlock(id: string): id is GameBlock {
+  return id === 'board' || id === 'engine' || id === 'moves-notes' || id === 'eval'
 }
 
 /**
@@ -559,14 +542,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     'blunderbase.pane.game.narrow.cols',
     DEFAULT_NARROW_COLUMNS,
   )
-  const midOrder = usePaneOrder<GameMidPane>(
-    `blunderbase.pane.game.mid.${layoutMode}`,
-    DEFAULT_MID_ORDER,
-  )
-  const enginePairOrder = usePaneOrder<GameEnginePane>(
-    `blunderbase.pane.game.enginePair.${layoutMode}`,
-    DEFAULT_ENGINE_ORDER,
-  )
+  const collapsed = useCollapsedPanes(`blunderbase.pane.game.${layoutMode}.collapsed`)
 
   const leftColRef = useRef<HTMLDivElement | null>(null)
   const boardSlotRef = useRef<HTMLDivElement | null>(null)
@@ -609,32 +585,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     fallback: 18.75,
   })
 
-  const getDropMode = useCallback(
-    (fromId: string, toId: string): 'swap' | 'dock' =>
-      isHorizontalSiblingPair(fromId, toId) ? 'swap' : 'dock',
-    [],
-  )
+  const getDropMode = useCallback((): 'swap' | 'dock' => 'dock', [])
 
   const handlePaneDrop = useCallback(
     (fromId: string, toId: string, zone: DropZone) => {
-      if (
-        (fromId === 'maia' && toId === 'stockfish') ||
-        (fromId === 'stockfish' && toId === 'maia')
-      ) {
-        enginePairOrder.swap('maia', 'stockfish')
-        return
-      }
-      if ((fromId === 'moves' && toId === 'notes') || (fromId === 'notes' && toId === 'moves')) {
-        midOrder.swap('moves', 'notes')
-        return
-      }
-      const fromBlock = blockForPane(fromId)
-      const toBlock = blockForPane(toId)
-      if (!fromBlock || !toBlock || fromBlock === toBlock) return
-      if (narrow) narrowCols.drop(fromBlock, toBlock, zone)
-      else wideCols.drop(fromBlock, toBlock, zone)
+      if (!isGameBlock(fromId) || !isGameBlock(toId) || fromId === toId) return
+      if (narrow) narrowCols.drop(fromId, toId, zone)
+      else wideCols.drop(fromId, toId, zone)
     },
-    [enginePairOrder, midOrder, narrow, narrowCols, wideCols],
+    [narrow, narrowCols, wideCols],
   )
 
   const detail = readOnly ? referenceDetailValue : analysisRequest.demoDetail ?? library.data
@@ -2027,7 +1986,6 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
         mobile
           ? undefined
           : {
-              order: enginePairOrder.order,
               ratio: maiaSplit.ratio,
               onResizeStart: maiaSplit.startDrag,
               onResize: maiaSplit.onDrag,
@@ -2516,16 +2474,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     )
   }
 
-  const movesFirst = midOrder.order[0] === 'moves'
-
-  const movesSlot = (
-    <PaneSlot
-      key="moves"
-      id="moves"
-      label={t`Moves`}
-      onNodeRef={(node) => {
-        movesTrackRef.current = node
-      }}
+  const movesPane = (
+    <div
+      ref={movesTrackRef}
       style={movesTrackWidth.size !== null ? { flexBasis: `${movesTrackWidth.size}rem` } : undefined}
       className={cn(
         'flex min-h-0 min-w-[13.5rem] flex-none flex-col',
@@ -2534,36 +2485,32 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       )}
     >
       {movesCell}
-    </PaneSlot>
+    </div>
   )
 
-  const notesSlot = (
-    <PaneSlot
-      key="notes"
-      id="notes"
-      label={readOnly ? t`Book` : t`Notes & Book`}
-      className="flex min-h-0 min-w-0 flex-1 flex-col"
-    >
-      {notesTrack}
-    </PaneSlot>
-  )
+  const notesPane = <div className="flex min-h-0 min-w-0 flex-1 flex-col">{notesTrack}</div>
 
   const renderBlock = (block: GameBlock, colBlocks: readonly GameBlock[]) => {
+    const collapseAxis = !narrow && colBlocks.length === 1 ? 'horizontal' : 'vertical'
     if (block === 'board') {
       const shares = narrow || colBlocks.length > 1
-      const hasBothFlex = colBlocks.includes('moves-notes')
+      const hasExpandedFlex =
+        colBlocks.includes('moves-notes') && !collapsed.isCollapsed('moves-notes')
       return (
         <PaneSlot
           key="board"
           id="board"
           label={t`Board`}
+          collapsed={collapsed.isCollapsed('board')}
+          collapseAxis={collapseAxis}
+          onToggleCollapse={() => collapsed.toggle('board')}
           onNodeRef={(node) => {
             boardSlotRef.current = node
           }}
           style={
             shares
               ? {
-                  ...(hasBothFlex
+                  ...(hasExpandedFlex
                     ? { flexBasis: `${(boardHeightRatio.ratio ?? 0.48) * 100}%` }
                     : undefined),
                   containerType: 'size',
@@ -2573,7 +2520,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           className={cn(
             'flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface px-3.5 py-2.5',
             shares
-              ? hasBothFlex
+              ? hasExpandedFlex
                 ? 'min-h-[14rem] flex-none justify-center'
                 : 'min-h-[14rem] flex-1 justify-center'
               : 'flex-1',
@@ -2586,14 +2533,21 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     if (block === 'engine') {
       if (!maiaPanel) return null
       return (
-        <div
+        <PaneSlot
           key="engine"
-          ref={engineBandRef}
+          id="engine"
+          label={t`Maia & Engine`}
+          collapsed={collapsed.isCollapsed('engine')}
+          collapseAxis={collapseAxis}
+          onToggleCollapse={() => collapsed.toggle('engine')}
+          onNodeRef={(node) => {
+            engineBandRef.current = node
+          }}
           style={engineHeight.size !== null ? { height: `${engineHeight.size}rem` } : undefined}
           className="flex min-h-0 flex-none flex-col"
         >
           {maiaPanel}
-        </div>
+        </PaneSlot>
       )
     }
     if (block === 'eval') {
@@ -2603,6 +2557,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
           key="eval"
           id="eval"
           label={t`Evaluation`}
+          collapsed={collapsed.isCollapsed('eval')}
+          collapseAxis={collapseAxis}
+          onToggleCollapse={() => collapsed.toggle('eval')}
           onNodeRef={(node) => {
             evalBandRef.current = node
           }}
@@ -2614,24 +2571,34 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       )
     }
     return (
-      <div
+      <PaneSlot
         key="moves-notes"
-        ref={midRowRef}
-        className={cn('flex min-h-0 flex-1', (narrow || colBlocks.includes('board')) && 'min-h-[12rem]')}
+        id="moves-notes"
+        label={readOnly ? t`Moves & Book` : t`Moves & Notes`}
+        collapsed={collapsed.isCollapsed('moves-notes')}
+        collapseAxis={collapseAxis}
+        onToggleCollapse={() => collapsed.toggle('moves-notes')}
+        onNodeRef={(node) => {
+          midRowRef.current = node
+        }}
+        className={cn(
+          'flex min-h-0 flex-1',
+          (narrow || colBlocks.includes('board')) && 'min-h-[12rem]',
+        )}
       >
-        {movesFirst ? movesSlot : notesSlot}
+        {movesPane}
         <PaneSplitter
           orientation="vertical"
           label={t`Moves and notes width`}
           onResizeStart={() =>
             movesTrackWidth.startDrag(movesTrackRef.current?.getBoundingClientRect().width)
           }
-          onResize={(deltaPx) => movesTrackWidth.onDrag(movesFirst ? deltaPx : -deltaPx)}
+          onResize={(deltaPx) => movesTrackWidth.onDrag(deltaPx)}
           onResizeEnd={movesTrackWidth.endDrag}
           onReset={movesTrackWidth.reset}
         />
-        {movesFirst ? notesSlot : movesSlot}
-      </div>
+        {notesPane}
+      </PaneSlot>
     )
   }
 
@@ -2640,6 +2607,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     below: GameBlock,
     measureCol: () => number,
   ) => {
+    if (collapsed.isCollapsed(above) || collapsed.isCollapsed(below)) return null
     if (above === 'engine' || below === 'engine') {
       const sign = above === 'engine' ? 1 : -1
       return (
@@ -2714,33 +2682,44 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
                 <div
                   data-testid="board-column"
                   ref={boardSlotRef}
-                  style={{
-                    flexBasis: `${(boardHeightRatio.ratio ?? 0.48) * 100}%`,
-                    containerType: 'size',
-                  }}
-                  className="flex min-h-[14rem] min-w-0 flex-none flex-col overflow-hidden bg-surface"
+                  style={
+                    collapsed.isCollapsed('board')
+                      ? undefined
+                      : {
+                          flexBasis: `${(boardHeightRatio.ratio ?? 0.48) * 100}%`,
+                          containerType: 'size',
+                        }
+                  }
+                  className={cn(
+                    'flex min-w-0 flex-none flex-col overflow-hidden bg-surface',
+                    !collapsed.isCollapsed('board') && 'min-h-[14rem]',
+                  )}
                 >
                   <PaneSlot
                     id="board"
                     label={t`Board`}
+                    collapsed={collapsed.isCollapsed('board')}
+                    onToggleCollapse={() => collapsed.toggle('board')}
                     className="flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-3.5 py-2.5"
                   >
                     {board}
                   </PaneSlot>
                 </div>
-                <PaneSplitter
-                  orientation="horizontal"
-                  label={t`Board pane height`}
-                  onResizeStart={() =>
-                    boardHeightRatio.startDrag(
-                      boardSlotRef.current?.getBoundingClientRect().height ?? 0,
-                      columnsRef.current?.getBoundingClientRect().height ?? 0,
-                    )
-                  }
-                  onResize={(deltaPx) => boardHeightRatio.onDrag(deltaPx)}
-                  onResizeEnd={boardHeightRatio.endDrag}
-                  onReset={boardHeightRatio.reset}
-                />
+                {collapsed.isCollapsed('board') ? null : (
+                  <PaneSplitter
+                    orientation="horizontal"
+                    label={t`Board pane height`}
+                    onResizeStart={() =>
+                      boardHeightRatio.startDrag(
+                        boardSlotRef.current?.getBoundingClientRect().height ?? 0,
+                        columnsRef.current?.getBoundingClientRect().height ?? 0,
+                      )
+                    }
+                    onResize={(deltaPx) => boardHeightRatio.onDrag(deltaPx)}
+                    onResizeEnd={boardHeightRatio.endDrag}
+                    onReset={boardHeightRatio.reset}
+                  />
+                )}
                 <div
                   ref={rightRef}
                   data-testid="moves-column"
@@ -2791,6 +2770,10 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const leftBlocks = activeColumns[0] ?? ['board']
   const rightBlocks = activeColumns[1] ?? ['moves-notes']
   const classicBoardOnly = leftBlocks.length === 1 && leftBlocks[0] === 'board'
+  const leftAllCollapsed =
+    leftBlocks.length > 0 && leftBlocks.every((block) => collapsed.isCollapsed(block))
+  const rightAllCollapsed =
+    rightBlocks.length > 0 && rightBlocks.every((block) => collapsed.isCollapsed(block))
   const showTwoColumns = leftBlocks.length > 0 && rightBlocks.length > 0
 
   return (
@@ -2814,13 +2797,15 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               data-testid="board-column"
               className={cn(
                 'flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface',
-                !showTwoColumns
-                  ? 'flex-1'
-                  : movesWidth === null
-                    ? classicBoardOnly
-                      ? 'w-[calc(100dvh-9.5625rem)] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
-                      : 'w-[min(50%,calc(100dvh-9.5625rem))] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
-                    : 'flex-1 min-w-[24.5rem] xl:min-w-[26.25rem]',
+                leftAllCollapsed
+                  ? 'w-auto flex-none'
+                  : !showTwoColumns || rightAllCollapsed
+                    ? 'flex-1'
+                    : movesWidth === null
+                      ? classicBoardOnly
+                        ? 'w-[calc(100dvh-9.5625rem)] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
+                        : 'w-[min(50%,calc(100dvh-9.5625rem))] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
+                      : 'flex-1 min-w-[24.5rem] xl:min-w-[26.25rem]',
               )}
             >
               {leftBlocks.includes('moves-notes') ? practiceBar : null}
@@ -2839,7 +2824,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
             </div>
           ) : null}
 
-          {showTwoColumns ? (
+          {showTwoColumns && !leftAllCollapsed && !rightAllCollapsed ? (
             <ColumnSplitter
               label={t`Moves column width`}
               onResizeStart={startResize}
@@ -2855,15 +2840,19 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               data-testid="moves-column"
               className={cn(
                 'flex min-h-0 flex-col overflow-hidden bg-surface',
-                !showTwoColumns
-                  ? 'min-w-0 flex-1'
-                  : cn(
-                      'min-w-[26.875rem] min-[90rem]:min-w-[31.75rem] min-[100rem]:min-w-[35.25rem]',
-                      movesWidth === null ? 'flex-1' : 'grow-0',
-                    ),
+                rightAllCollapsed
+                  ? 'w-auto flex-none'
+                  : !showTwoColumns || leftAllCollapsed
+                    ? 'min-w-0 flex-1'
+                    : cn(
+                        'min-w-[26.875rem] min-[90rem]:min-w-[31.75rem] min-[100rem]:min-w-[35.25rem]',
+                        movesWidth === null ? 'flex-1' : 'grow-0',
+                      ),
               )}
               style={
-                showTwoColumns && movesWidth !== null ? { flexBasis: `${movesWidth}rem` } : undefined
+                showTwoColumns && !leftAllCollapsed && !rightAllCollapsed && movesWidth !== null
+                  ? { flexBasis: `${movesWidth}rem` }
+                  : undefined
               }
             >
               {rightBlocks.includes('moves-notes') ? practiceBar : null}

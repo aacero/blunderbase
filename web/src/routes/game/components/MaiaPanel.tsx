@@ -11,7 +11,7 @@ import {
 } from '@/components/analysis/InfiniteAnalysisPanel'
 import { LinePreviewRowChip } from '@/components/analysis/LinePreviewSettings'
 import { MiniBoard } from '@/components/board/MiniBoard'
-import { PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import { PaneCollapseButton, PaneDragHandle } from '@/components/layout/DraggablePane'
 import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -176,12 +176,10 @@ export interface MaiaPanelProps {
    */
   analyse?: Omit<AnalyseButtonProps, 'variant'>
   /**
-   * Resizable and drag-rearrangeable split between Maia and the engine pane (desktop
-   * GamePage). Omitted on phones and standalone renders so the panel falls back to its
-   * static two-column grid.
+   * Resizable split between Maia and the engine pane (desktop GamePage). Omitted on phones
+   * and standalone renders so the panel falls back to its static two-column grid.
    */
   paneLayout?: {
-    order: readonly ('maia' | 'stockfish')[]
     ratio: number | null
     onResizeStart: (maiaPx: number, totalPx: number) => void
     onResize: (deltaPx: number) => void
@@ -356,6 +354,7 @@ export function MaiaPanel({
           is never the thing pushed off. */}
       <div className="bb-pane-title @container flex-nowrap gap-1 px-1.5">
         <PaneDragHandle />
+        <PaneCollapseButton />
         {/*
           The visible label is the level itself, as a strip picker: the header has room
           for one reading of who this column speaks for, and "Maia 1700" is that reading
@@ -421,7 +420,6 @@ export function MaiaPanel({
       {/* The strip's order is the grammar's: tabs │ facts … │ tools (spec §3.3). The
           facts say what the pane is showing; the tools after the rule act on it. */}
       <div className="bb-pane-title @container gap-1 pr-2">
-        <PaneDragHandle />
         {search ? (
           <>
             <EnginePaneTabs search={search} hasRun={!!run} />
@@ -582,17 +580,11 @@ export function MaiaPanel({
   ) : null
 
   if (paneLayout) {
-    const maiaFirst = paneLayout.order[0] === 'maia'
     const maiaStyle =
       paneLayout.ratio !== null ? { flexBasis: `${paneLayout.ratio * 100}%` } : undefined
-    const maiaSlot = (
-      <PaneSlot
-        key="maia"
-        id="maia"
-        label={t`Maia`}
-        onNodeRef={(node) => {
-          maiaSectionRef.current = node
-        }}
+    const maiaPane = (
+      <div
+        ref={maiaSectionRef}
         style={comparing ? undefined : maiaStyle}
         className={cn(
           'flex min-h-0 flex-col overflow-hidden',
@@ -604,17 +596,10 @@ export function MaiaPanel({
         )}
       >
         {maiaContent}
-      </PaneSlot>
+      </div>
     )
-    const engineSlot = (
-      <PaneSlot
-        key="stockfish"
-        id="stockfish"
-        label={t`Engine`}
-        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
-      >
-        {engineContent}
-      </PaneSlot>
+    const enginePane = (
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">{engineContent}</div>
     )
 
     return (
@@ -628,10 +613,10 @@ export function MaiaPanel({
         data-testid="maia-panel"
       >
         {comparing ? (
-          maiaSlot
+          maiaPane
         ) : (
           <>
-            {maiaFirst ? maiaSlot : engineSlot}
+            {maiaPane}
             <PaneSplitter
               orientation="vertical"
               label={t`Maia and engine width`}
@@ -641,11 +626,11 @@ export function MaiaPanel({
                   bandRef.current?.getBoundingClientRect().width ?? 0,
                 )
               }
-              onResize={(deltaPx) => paneLayout.onResize(maiaFirst ? deltaPx : -deltaPx)}
+              onResize={(deltaPx) => paneLayout.onResize(deltaPx)}
               onResizeEnd={paneLayout.onResizeEnd}
               onReset={paneLayout.onReset}
             />
-            {maiaFirst ? engineSlot : maiaSlot}
+            {enginePane}
           </>
         )}
         {peekPopover}

@@ -614,3 +614,94 @@ export function usePaneColumns<T extends string>(
 
   return { columns, drop, reset, isCustom }
 }
+
+// --- persisted collapsed panes ----------------------------------------------
+
+function readCollapsed(key: string): string[] {
+  const store = storage()
+  if (!store) return []
+  try {
+    const raw = store.getItem(key)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    if (!Array.isArray(parsed)) return []
+    const seen = new Set<string>()
+    const clean: string[] = []
+    for (const item of parsed) {
+      if (typeof item === 'string' && !seen.has(item)) {
+        seen.add(item)
+        clean.push(item)
+      }
+    }
+    return clean
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Persisted set of collapsed pane IDs for a workspace screen.
+ *
+ * Stored under the `blunderbase.pane.` prefix so the titlebar's Reset pane layout button
+ * lights up whenever a pane is collapsed and restores every collapsed pane in one click.
+ * Expanding the last collapsed pane removes the key so the reset button hides again.
+ */
+export function useCollapsedPanes(storageKey: string) {
+  const [entry, setEntry] = useState<{ key: string; ids: string[] }>(() => ({
+    key: storageKey,
+    ids: readCollapsed(storageKey),
+  }))
+
+  const ids = entry.key === storageKey ? entry.ids : readCollapsed(storageKey)
+  const idsRef = useRef<string[]>(ids)
+  useEffect(() => {
+    idsRef.current = ids
+  })
+
+  useOnPaneLayoutReset(() => {
+    setEntry({ key: storageKey, ids: [] })
+  })
+
+  const persist = useCallback(
+    (next: string[]) => {
+      setEntry({ key: storageKey, ids: next })
+      const store = storage()
+      try {
+        if (next.length === 0) store?.removeItem(storageKey)
+        else store?.setItem(storageKey, JSON.stringify(next))
+      } catch {
+        // Private window or quota: the collapsed state still holds for this session.
+      }
+      emitLayoutChange()
+    },
+    [storageKey],
+  )
+
+  const toggle = useCallback(
+    (id: string) => {
+      const current = idsRef.current
+      const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id]
+      persist(next)
+    },
+    [persist],
+  )
+
+  const setCollapsed = useCallback(
+    (id: string, collapsed: boolean) => {
+      const current = idsRef.current
+      const has = current.includes(id)
+      if (collapsed === has) return
+      const next = collapsed ? [...current, id] : current.filter((item) => item !== id)
+      persist(next)
+    },
+    [persist],
+  )
+
+  const isCollapsed = useCallback((id: string) => ids.includes(id), [ids])
+
+  const reset = useCallback(() => {
+    persist([])
+  }, [persist])
+
+  return { collapsed: ids, isCollapsed, toggle, setCollapsed, reset }
+}

@@ -17,7 +17,7 @@
  * one click. Untouched, the button is absent so the bar stays uncluttered.
  */
 import { useLingui } from '@lingui/react/macro'
-import { Columns2, RotateCcw, Rows2 } from 'lucide-react'
+import { Columns2, MonitorSmartphone, RotateCcw, Rows2 } from 'lucide-react'
 import { useEffect } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -27,7 +27,8 @@ import {
   setLayoutMode,
   toggleLayoutMode,
   useLayoutMode,
-  type LayoutMode,
+  useLayoutPreference,
+  type LayoutPreference,
 } from '@/lib/ui/layoutMode'
 import { resetAllPaneLayouts, useHasCustomPaneLayout } from '@/lib/ui/paneLayout'
 import { isTyping } from '@/lib/ui/shortcuts'
@@ -40,7 +41,8 @@ function isLayoutChord(event: KeyboardEvent): boolean {
 }
 
 export function LayoutToggle({ className }: { className?: string }) {
-  const mode = useLayoutMode()
+  const preference = useLayoutPreference()
+  const effective = useLayoutMode()
   const hasCustomLayout = useHasCustomPaneLayout()
   const { t } = useLingui()
 
@@ -59,13 +61,22 @@ export function LayoutToggle({ className }: { className?: string }) {
 
   return (
     <div className={cn('flex flex-none items-center gap-1 max-md:hidden', className)}>
-      <Segmented<LayoutMode>
+      <Segmented<LayoutPreference>
         label={t`Workspace layout`}
-        value={mode}
+        value={preference}
         onChange={setLayoutMode}
         size="sm"
         labelClassName="max-lg:sr-only"
         options={[
+          {
+            value: 'auto',
+            label: t`Auto`,
+            icon: MonitorSmartphone,
+            title:
+              effective === 'narrow'
+                ? t`Auto layout — follows window shape (currently Narrow)`
+                : t`Auto layout — follows window shape (currently Wide)`,
+          },
           {
             value: 'wide',
             label: t`Wide`,
@@ -87,10 +98,10 @@ export function LayoutToggle({ className }: { className?: string }) {
           size="icon-sm"
           onClick={() => {
             resetAllPaneLayouts()
-            toast.info(t`Pane sizes and order reset to defaults.`)
+            toast.info(t`Pane sizes, order and collapsed state reset to defaults.`)
           }}
           aria-label={t`Reset pane layout`}
-          title={t`Reset pane sizes and order to defaults`}
+          title={t`Reset pane sizes, order and collapsed state to defaults`}
         >
           <RotateCcw className="size-3.5" aria-hidden />
         </Button>

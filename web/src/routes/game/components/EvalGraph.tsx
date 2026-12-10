@@ -4,7 +4,7 @@ import { Trans, useLingui } from '@lingui/react/macro'
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Area, AreaChart, ReferenceLine, Tooltip, XAxis, YAxis } from 'recharts'
 
-import { PaneDragHandle } from '@/components/layout/DraggablePane'
+import { PaneCollapseButton, PaneDragHandle } from '@/components/layout/DraggablePane'
 import { SideDot } from '@/components/badges/SideDot'
 import type { Color } from '@/lib/api/types'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
@@ -238,6 +238,7 @@ export function EvalGraph({
     >
       <div className={TAB_ROW}>
         <PaneDragHandle className="ml-1 self-center" />
+        <PaneCollapseButton className="self-center" />
         <PaneTabList label={t`Graph`}>
           <GraphTabs tab={tab} timed={timed} onTabChange={setTab} />
         </PaneTabList>

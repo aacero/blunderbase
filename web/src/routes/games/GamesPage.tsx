@@ -30,13 +30,14 @@
  */
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Download, Pencil, X } from 'lucide-react'
+import { Download, ExternalLink, Eye, FolderMinus, FolderPlus, Pencil, Play, Trash2, X } from 'lucide-react'
 import type * as React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useSetMembership } from '@/components/collections/useSetMembership'
 import { SetPageChrome } from '@/components/shell/PageChrome'
+import type { ActionMenuItem } from '@/components/ui/action-menu'
 import { Button } from '@/components/ui/button'
 import { ApiError } from '@/lib/api/client'
 import {
@@ -46,6 +47,7 @@ import {
   useRequestAnalysisBatch,
   useSetGamesEngineHidden,
 } from '@/lib/api/queries'
+import type { GameCard } from '@/lib/api/types'
 import { SOURCE_STYLES } from '@/lib/chess/classification'
 import { membershipOf } from '@/lib/collections'
 import { useRowContextMenu } from '@/lib/desktop/nativeMenu'
@@ -511,6 +513,68 @@ export function GamesPage() {
     ]
   })
 
+  const getRowActions = useCallback(
+    (game: GameCard): ActionMenuItem[] => {
+      const site = SOURCE_STYLES[game.source].label
+      const items: ActionMenuItem[] = [
+        { label: t`Open game`, onSelect: () => open(game.id) },
+      ]
+      if (game.url) {
+        const url = game.url
+        items.push({
+          label: t`Open on ${site}`,
+          icon: ExternalLink,
+          onSelect: () => window.open(url, '_blank', 'noopener'),
+        })
+      }
+      items.push({
+        label: t`Queue analysis`,
+        icon: Play,
+        disabled: analysis.isPending || game.queued === true || analysing.has(game.id),
+        onSelect: () => void queueAnalysis([game.id]),
+      })
+      if (game.engine_hidden) {
+        items.push({
+          label: t`Show the engine`,
+          icon: Eye,
+          onSelect: () => void showEngine([game.id]),
+        })
+      }
+      items.push({
+        label: t`New collection from this game…`,
+        icon: FolderPlus,
+        onSelect: () => setNewFrom([game.id]),
+      })
+      if (inCollection !== undefined) {
+        items.push({
+          label: t`Remove from collection`,
+          icon: FolderMinus,
+          disabled: removal.isPending,
+          onSelect: () => void removeFromCollection([game.id]),
+        })
+      }
+      items.push({
+        label: t({ message: 'Delete…', context: 'button' }),
+        icon: Trash2,
+        disabled: deletion.isPending,
+        onSelect: () => setDoomed([game.id]),
+      })
+      return items
+    },
+    [
+      analysing,
+      analysis.isPending,
+      deletion.isPending,
+      inCollection,
+      open,
+      queueAnalysis,
+      removal.isPending,
+      removeFromCollection,
+      showEngine,
+      t,
+    ],
+  )
+
   // The message is a receipt, not a state — it goes away on its own.
   useEffect(() => {
     if (!message) return
@@ -593,6 +657,7 @@ export function GamesPage() {
         analysing={analysing}
         onDelete={(id) => setDoomed([id])}
         onContextMenu={rowMenu}
+        getRowActions={getRowActions}
         status={library.status}
         error={library.error}
         onRetry={() => void library.refetch()}

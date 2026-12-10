@@ -32,7 +32,12 @@ import { Download } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 
-import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import {
+  PaneCollapseButton,
+  PaneDragGroup,
+  PaneDragHandle,
+  PaneSlot,
+} from '@/components/layout/DraggablePane'
 import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
@@ -40,7 +45,7 @@ import { Button } from '@/components/ui/button'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
 import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
-import { rootPx, usePaneOrder, usePaneSize } from '@/lib/ui/paneLayout'
+import { rootPx, useCollapsedPanes, usePaneOrder, usePaneSize } from '@/lib/ui/paneLayout'
 import { cn } from '@/lib/utils'
 
 import { QueueCard } from './QueueCard'
@@ -63,6 +68,7 @@ export function DashboardPage() {
     `blunderbase.pane.dashboard.order.${layoutMode}`,
     ['main', 'rail'],
   )
+  const collapsed = useCollapsedPanes(`blunderbase.pane.dashboard.${layoutMode}.collapsed`)
   const railWidth = usePaneSize({
     storageKey: 'blunderbase.pane.dashboard.wide.railWidth',
     min: 16,
@@ -74,15 +80,26 @@ export function DashboardPage() {
   })
 
   const mainFirst = paneOrder.order[0] === 'main'
+  const mainCollapsed = !mobile && collapsed.isCollapsed('main')
+  const railCollapsed = !mobile && collapsed.isCollapsed('rail')
+  const collapseAxis = narrow ? 'vertical' : 'horizontal'
   const mainPane = (
     <PaneSlot
       key="main"
       id="main"
       label={t`Ratings & moments`}
       disabled={mobile}
+      collapsed={mainCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('main')}
       className="flex min-w-0 flex-1 flex-col gap-6"
     >
-      {mobile ? null : <PaneDragHandle className="absolute top-0 right-0 z-10" />}
+      {mobile ? null : (
+        <div className="absolute top-0 right-0 z-10 flex items-center gap-0.5">
+          <PaneDragHandle />
+          <PaneCollapseButton />
+        </div>
+      )}
       <RatingCard />
       {engineHidden ? null : <WorstMomentsRow />}
     </PaneSlot>
@@ -94,11 +111,14 @@ export function DashboardPage() {
       id="rail"
       label={t`Activity`}
       disabled={mobile}
+      collapsed={railCollapsed}
+      collapseAxis={collapseAxis}
+      onToggleCollapse={() => collapsed.toggle('rail')}
       onNodeRef={(node) => {
         railRef.current = node
       }}
       style={
-        !mobile && !narrow && railWidth.size !== null
+        !mobile && !narrow && !mainCollapsed && railWidth.size !== null
           ? { flexBasis: `${railWidth.size}rem` }
           : undefined
       }
@@ -106,10 +126,17 @@ export function DashboardPage() {
         'flex flex-col gap-6',
         mobile || narrow
           ? 'w-full flex-none'
-          : cn('flex-none', railWidth.size === null && 'w-[20.375rem]'),
+          : mainCollapsed
+            ? 'min-w-0 flex-1'
+            : cn('flex-none', railWidth.size === null && 'w-[20.375rem]'),
       )}
     >
-      {mobile ? null : <PaneDragHandle className="absolute top-0 right-0 z-10" />}
+      {mobile ? null : (
+        <div className="absolute top-0 right-0 z-10 flex items-center gap-0.5">
+          <PaneDragHandle />
+          <PaneCollapseButton />
+        </div>
+      )}
       <aside className="flex flex-col gap-6">
         <RecentGamesList />
         <QueueCard />
@@ -148,7 +175,7 @@ export function DashboardPage() {
           )}
         >
           {mobile || mainFirst ? mainPane : railPane}
-          {mobile || narrow ? null : (
+          {mobile || narrow || mainCollapsed || railCollapsed ? null : (
             <PaneSplitter
               orientation="vertical"
               label={t`Activity rail width`}

@@ -2993,17 +2993,31 @@ describe('wide / narrow layout mode and draggable panes', () => {
     )
     expect(screen.queryByRole('separator', { name: 'Moves column width' })).not.toBeInTheDocument()
 
-    // Inner splitters and pane drag handles remain available in portrait mode.
+    // Inner splitters and one drag handle per pane / pane-pair remain available in portrait mode.
     expect(screen.getByRole('separator', { name: 'Maia and engine width' })).toBeInTheDocument()
     expect(screen.getByRole('separator', { name: 'Moves and notes width' })).toBeInTheDocument()
     expect(screen.getByRole('separator', { name: 'Engine pane height' })).toBeInTheDocument()
     expect(screen.getByRole('separator', { name: 'Evaluation graph height' })).toBeInTheDocument()
     expect(screen.getByTestId('pane-drag-board')).toBeInTheDocument()
-    expect(screen.getByTestId('pane-drag-maia')).toBeInTheDocument()
-    expect(screen.getByTestId('pane-drag-stockfish')).toBeInTheDocument()
-    expect(screen.getByTestId('pane-drag-moves')).toBeInTheDocument()
-    expect(screen.getByTestId('pane-drag-notes')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-engine')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-moves-notes')).toBeInTheDocument()
     expect(screen.getByTestId('pane-drag-eval')).toBeInTheDocument()
+    // Exactly one drag handle per pair (no duplicate handles on trailing sub-panes).
+    expect(screen.getAllByTestId('pane-drag-engine')).toHaveLength(1)
+    expect(screen.getAllByTestId('pane-drag-moves-notes')).toHaveLength(1)
+  })
+
+  it('collapses and expands individual panes on click', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+
+    expect(screen.getByTestId('evaluation-plot')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Collapse Evaluation pane' }))
+    expect(screen.queryByTestId('evaluation-plot')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Expand Evaluation pane' }))
+    expect(screen.getByTestId('evaluation-plot')).toBeInTheDocument()
   })
 
   it('allows docking another pane (e.g. Evaluation) beneath the board in wide mode', async () => {
