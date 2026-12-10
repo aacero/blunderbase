@@ -45,7 +45,7 @@
  * and a menu that hid the item would leave the reader wondering where it went.
  */
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Pin, StickyNote } from 'lucide-react'
+import { MoreHorizontal, Pin, StickyNote } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -131,6 +131,7 @@ function Row({
   behind,
   progress,
   fold,
+  readOnly,
   onSelect,
   onHover,
   onMenu,
@@ -147,12 +148,14 @@ function Row({
   progress?: TaskProgress
   /** The `−`/`+` at the row's end: present only where there are lines to fold. */
   fold?: { collapsed: boolean; hidden: number; onToggle: () => void }
+  readOnly?: boolean
   onSelect: () => void
   onHover?: (id: number | null) => void
   onMenu: (event: MouseEvent) => void
 }) {
   const { t } = useLingui()
   const notate = useNotation()
+  const moveLabel = notate(node.san ?? node.uci ?? '')
   const direction = backedDirection(node)
   const depth = node.own?.depth ?? null
   const searches = node.searches ?? []
@@ -182,7 +185,7 @@ function Row({
       onMouseLeave={() => onHover?.(null)}
       className={cn(
         COLUMNS,
-        'grid cursor-pointer items-baseline gap-x-2 rounded-sm py-px pr-1 whitespace-nowrap',
+        'group grid cursor-pointer items-baseline gap-x-2 rounded-sm py-px pr-1 whitespace-nowrap',
         // The move list's current move: the blue fill and its inset ring, and no hover of
         // its own, so it stays put under the pointer. A tree row is a move, so it is marked
         // the way a move is; every other row is the app's clickable row.
@@ -334,6 +337,27 @@ function Row({
           ) : null}
         </span>
       ) : null}
+      {readOnly ? null : (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          data-testid={`tree-menu-trigger-${node.id}`}
+          aria-haspopup="menu"
+          aria-label={t`Actions for ${moveLabel}`}
+          title={t`Actions for ${moveLabel}`}
+          onClick={(event) => {
+            event.stopPropagation()
+            onMenu(event)
+          }}
+          className={cn(
+            'ml-auto size-4 self-center text-dim transition-opacity focus-visible:opacity-100 [@media(hover:none)]:opacity-100',
+            selected ? 'opacity-100' : 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100',
+          )}
+        >
+          <MoreHorizontal className="size-3" aria-hidden />
+        </Button>
+      )}
       </span>
     </div>
   )
@@ -393,6 +417,7 @@ function Line({
   selectedId,
   weak,
   progress,
+  readOnly,
   onSelect,
   onHover,
   onMenu,
@@ -405,6 +430,7 @@ function Line({
   selectedId: number | null
   weak: Set<number>
   progress: Map<number, TaskProgress>
+  readOnly?: boolean
   onSelect: (id: number) => void
   onHover?: (id: number | null) => void
   onMenu: (node: CorrespondenceTreeNode, event: MouseEvent) => void
@@ -454,6 +480,7 @@ function Line({
           behind={leftBehind}
           progress={progress.get(current.id)}
           fold={fold}
+          readOnly={readOnly}
           onSelect={() => onSelect(current.id)}
           onHover={onHover}
           onMenu={(event) => onMenu(current, event)}
@@ -475,6 +502,7 @@ function Line({
             selectedId={selectedId}
             weak={weak}
             progress={progress}
+            readOnly={readOnly}
             onSelect={onSelect}
             onHover={onHover}
             onMenu={onMenu}
@@ -596,6 +624,7 @@ export function TreePane({
           selectedId={selectedId}
           weak={weak}
           progress={progress}
+          readOnly={readOnly}
           onFold={onFold}
           onSelect={onSelect}
           onHover={onHover}
@@ -604,15 +633,21 @@ export function TreePane({
             event.preventDefault()
             const pane = host.current
             const box = pane?.getBoundingClientRect()
-            // Kept inside the pane: a right-click near its right edge would otherwise open
-            // the menu half under the engine column, where the pane clips it.
+            // Kept inside the pane: a right-click or ⋯ press near its right edge would
+            // otherwise open the menu half under the engine column, where the pane clips it.
             const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
             const scrollLeft = pane?.scrollLeft ?? 0
             const right = scrollLeft + (pane?.clientWidth || Infinity) - MENU_WIDTH_REM * rem - 4
+            const anchorRect =
+              event.type === 'click'
+                ? (event.currentTarget as HTMLElement).getBoundingClientRect()
+                : null
+            const rawX = anchorRect ? anchorRect.right : event.clientX
+            const rawY = anchorRect ? anchorRect.bottom + 2 : event.clientY
             setMenu({
               nodeId: node.id,
-              x: Math.max(scrollLeft, Math.min(event.clientX - (box?.left ?? 0) + scrollLeft, right)),
-              y: event.clientY - (box?.top ?? 0) + (pane?.scrollTop ?? 0),
+              x: Math.max(scrollLeft, Math.min(rawX - (box?.left ?? 0) + scrollLeft, right)),
+              y: rawY - (box?.top ?? 0) + (pane?.scrollTop ?? 0),
             })
             onSelect(node.id)
           }}

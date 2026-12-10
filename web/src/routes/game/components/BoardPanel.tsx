@@ -25,6 +25,7 @@ import { glyphFor } from '@/lib/chess/classification'
 import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { materialBalance, type CapturedRole, type MaterialBalance } from '@/lib/chess/material'
 import { useBoardArrowPrefs } from '@/lib/board/arrowPrefs'
+import { useSwipeStep } from '@/lib/board/swipeStep'
 import { useWheelStep } from '@/lib/board/wheelStep'
 import { cn } from '@/lib/utils'
 
@@ -358,10 +359,11 @@ export function BoardPanel({
     return drawn
   }, [hoverMove, standing])
 
-  // Wheeling over the board steps the game. The gesture is `useWheelStep`'s, shared with the
-  // eval curve, so the two surfaces on this page answer a wheel identically.
+  // Wheeling or touch-swiping over the board column steps the game. Swiping ignores touches
+  // starting on a chess `<piece>` so dragging a piece on a touchscreen stays uninterrupted.
   const column = useRef<HTMLDivElement>(null)
   useWheelStep(column, { cursor, onSeek, onStep })
+  useSwipeStep(column, { cursor, onSeek, onStep, interactiveBoard: Boolean(onPlayMove) })
 
   // Off the game line the board shows the analysis line's own position, and its last move
   // is the one the reader just played rather than the game's. At the head of a line — walked

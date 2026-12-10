@@ -382,4 +382,14 @@ describe('the tree pane and the tasks under it', () => {
     )
     expect(onRefresh).toHaveBeenCalledWith(expect.objectContaining({ id: 11 }))
   })
+
+  it('opens the node action menu from the row overflow button for touch and web users', async () => {
+    const onComment = vi.fn()
+    draw({ onComment })
+    await userEvent.click(screen.getByRole('button', { name: 'Actions for c5' }))
+    await userEvent.click(
+      within(screen.getByTestId('tree-menu')).getByRole('menuitem', { name: 'Comment…' }),
+    )
+    expect(onComment).toHaveBeenCalledWith(expect.objectContaining({ id: 4 }))
+  })
 })

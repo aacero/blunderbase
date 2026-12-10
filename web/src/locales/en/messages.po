@@ -4177,6 +4177,10 @@ msgid "{0} of {1}"
 msgstr "{0} of {1}"
 
 #: src/routes/correspondence/components/TreePane.tsx
+msgid "Actions for {moveLabel}"
+msgstr "Actions for {moveLabel}"
+
+#: src/routes/correspondence/components/TreePane.tsx
 msgid "Own"
 msgstr "Own"
 
