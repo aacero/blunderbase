@@ -99,8 +99,8 @@ A game with no time control at all — a PGN of an over-the-board game — count
 so every choice but **Nothing** covers it, and so does an imported correspondence game.
 Games already in the library are left as they are, and so are the games of Blunderbase's own
 correspondence mode and model games from the reference explorer; in the games list and on
-the dashboard a hidden game shows an eye instead of its worst move. `⇧E` still hides
-everything everywhere on top of this; the difference is that `⇧E` is a switch of the
+the dashboard a hidden game shows an eye instead of its worst move. `Shift+E` still hides
+everything everywhere on top of this; the difference is that `Shift+E` is a switch of the
 browser, and this is stored on each game.
 
 ### What is Maia asked?
@@ -167,7 +167,7 @@ out** ends the session in this browser and leaves the library as it is.
 
 ## Hide the engine
 
-The **Hide engine** switch at the right end of the bar, or `⇧E` from anywhere, hides
+The **Hide engine** switch at the right end of the bar, or `Shift+E` from anywhere, hides
 everything an engine has said about your games — so you can annotate a game yourself first
 and check afterwards. It is off until you turn it on. Then it stays on until you turn it
 off, on every game and after a reload, and it is a setting of this browser. On a phone the
@@ -221,26 +221,32 @@ skipped.
 
 ## The command palette
 
-⌘K, or **Search everything** at the top of the rail, opens the command palette. With
-nothing typed it lists the pages, each with its `⌘1`–`⌘6` key where it has one; type two characters
-and it also finds games, opponents, openings and notes, your saved filters, your
-collections and the statistics reports. Typing "collection" lists every collection. `↵`
-opens what is highlighted.
+`Ctrl+K` (`⌘K` on macOS), or **Search everything** at the top of the rail, opens the
+command palette. With nothing typed it lists the pages, each with its quick-jump number
+where it has one; type two characters and it also finds games, opponents, openings and
+notes, your saved filters, your collections and the statistics reports. Typing "collection"
+lists every collection. `Enter` opens what is highlighted.
 
 ## Every keyboard shortcut
 
 `?`, or **Keyboard shortcuts** in the Help menu, prints the keys that apply to the
 screen you are on.
 
+!!! note "Browser shortcuts on Linux and Windows"
+    Every `Ctrl` shortcut below also responds to `⌘` on macOS. In some desktop browsers on
+    Linux and Windows, `Ctrl+1`–`Ctrl+6` (switching browser tabs) and `Ctrl+Shift+I`
+    (developer tools) are reserved by the browser itself; `Ctrl+K` or clicking the sidebar
+    rail always works.
+
 ### Anywhere
 
 | Key | Does |
 |---|---|
-| `⌘K` | Search games, opponents, openings and notes |
-| `⇧E` | Hide every engine verdict — read the game unaided |
+| `Ctrl+K` / `⌘K` | Search games, opponents, openings and notes |
+| `Shift+E` | Hide every engine verdict — read the game unaided |
 | `?` | This list |
-| `⌘1` … `⌘6` | Dashboard, Games, Explorer, Notes, Stats, Collections |
-| `⌘⇧I` | Import |
+| `Ctrl+1` … `Ctrl+6` / `⌘1` … `⌘6` | Dashboard, Games, Explorer, Notes, Stats, Collections |
+| `Ctrl+Shift+I` / `⌘⇧I` | Import |
 | `Esc` | Close whatever is open |
 
 ### Analysing a game: moving about it
@@ -248,10 +254,10 @@ screen you are on.
 | Key | Does |
 |---|---|
 | `←` `→` | One move back, one move on |
-| `↵` | The game's next move, leaving any line |
+| `Enter` | The game's next move, leaving any line |
 | `↑` `,` | The previous flagged move |
 | `↓` `.` | The next flagged move |
-| `⇧←` `⇧→` | Five moves back, five moves on |
+| `Shift+←` `Shift+→` | Five moves back, five moves on |
 | `Home` `End` | The starting position, the last move |
 | `[` `]` | Previous and next game in your games list |
 
@@ -276,7 +282,7 @@ screen you are on.
 | Key | Does |
 |---|---|
 | `N` | Write a note about this position |
-| `⇧N` | Write a note about the whole game |
+| `Shift+N` | Write a note about the whole game |
 | `A` | Analyse — ask for a deeper look |
 | `P` | Practise from this position against the computer, or stop |
 | `C` | Copy the PGN |
@@ -287,7 +293,7 @@ screen you are on.
 |---|---|
 | `↑` `↓` | Move along the rows |
 | `Home` `End` | The first and the last row |
-| `↵` | Open the game under the cursor |
+| `Enter` | Open the game under the cursor |
 | `/` | Search the library |
 | `Esc` | Leave the search box, keeping what was typed |
 
@@ -299,7 +305,7 @@ stored game behind them.
 | Key | Does |
 |---|---|
 | `←` `→` | One move back, one move on |
-| `⇧←` `⇧→` | Five moves back, five moves on |
+| `Shift+←` `Shift+→` | Five moves back, five moves on |
 | `Home` `End` | The starting position, the last move |
 | `F` | Flip the board |
 | `E` | The live engine on this position |

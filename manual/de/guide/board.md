@@ -20,7 +20,7 @@ hinaus gespielt sind. **Drehen** dreht das Brett nur für dich um.
 ## Eine Stellung aufstellen { #set-up-a-position }
 
 **Aufstellen …** öffnet ein Feld für eine FEN oder ein PGN. Füg eins von beiden ein, und
-**Aufstellen** (oder `⌘↵`) legt es aufs Brett. Eine FEN ist die Stellung selbst. Ein PGN
+**Aufstellen** (oder `Strg+Enter` / `⌘↵`) legt es aufs Brett. Eine FEN ist die Stellung selbst. Ein PGN
 wird bis zu seinem letzten Zug durchgespielt, und seine Hauptvariante wird zur Linie des
 Bretts, durch die du zurückgehen kannst – Kommentare und Nebenvarianten fallen weg, weil
 das Brett nur eine Linie hält. Was weder das eine noch das andere ist, ein PGN mit einem
@@ -53,7 +53,7 @@ Der aktuelle Zug ist hervorgehoben, die Züge danach sind blasser. Ein Klick auf
 springt dorthin.
 
 Die vier Knöpfe im Kopf des Felds gehen zum Anfang, einen Zug zurück, einen Zug vor und
-zum Ende; `Pos1`, `←`, `→` und `Ende` tun dasselbe, und `⇧←` / `⇧→` gehen fünf Züge auf
+zum Ende; `Pos1`, `←`, `→` und `Ende` tun dasselbe, und `Umschalt+←` / `Umschalt+→` gehen fünf Züge auf
 einmal. Die Tasten sind die des Partie-Bildschirms: `F` dreht das Brett, `E` startet und
 stoppt die Engine, die `Leertaste` spielt den Zug der Engine, und `S` öffnet die
 Bretteinstellungen ([die ganze Liste](settings.md#the-board)). Ein zurückgenommener Zug bleibt

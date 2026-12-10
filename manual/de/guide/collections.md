@@ -12,7 +12,7 @@ der Datenbank, ist also auf jedem Gerät dieselbe, und dein [Assistent](coach.md
 lesen.
 
 Du erreichst diese Seite über **Sammlungen** in der Seitenleiste, direkt unter **Partien**,
-und von überall mit `⌘6`. Darunter heftet die Seitenleiste die Sammlungen an, bei denen du
+und von überall mit `Strg+6` / `⌘6`. Darunter heftet die Seitenleiste die Sammlungen an, bei denen du
 **In der Seitenleiste unter Sammlungen zeigen** angehakt hast (siehe
 [Eine Sammlung anlegen](#make-a-collection)), in der Reihenfolge dieser Seite, jede mit
 ihrem Farbquadrat und ihrer Partienzahl. Ein Klick auf eine angeheftete Sammlung öffnet ihre Partien: Die Titelleiste zeigt
@@ -75,8 +75,10 @@ Bearbeiten zählt der Dialog nur die passenden Partien, die noch nicht in der Sa
 dazu gehören auch die, die du von Hand herausgenommen hast. Dort steht auch **Löschen …**,
 mit Rückfrage; die Partien einer gelöschten Sammlung bleiben in der Bibliothek.
 
-In der Desktop-App öffnet ein Rechtsklick auf eine Karte oder eine Tabellenzeile ein Menü
-mit ihren drei Wegen: zu ihren Partien, zu ihren **Statistiken** und zu **Bearbeiten**.
+??? note "Desktop-App"
+    In der Desktop-App öffnet ein Rechtsklick auf eine Karte oder eine Tabellenzeile ein
+    Kontextmenü mit ihren drei Wegen: zu ihren Partien, zu ihren **Statistiken** und zu
+    **Bearbeiten**.
 
 ## Eine Sammlung anlegen { #make-a-collection }
 

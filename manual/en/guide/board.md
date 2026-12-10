@@ -19,7 +19,7 @@ turns the board round for you only.
 
 ## Set up a position
 
-**Set up…** opens a box for a FEN or a PGN; paste either, and **Set up** (or `⌘↵`) puts it
+**Set up…** opens a box for a FEN or a PGN; paste either, and **Set up** (or `Ctrl+Enter` / `⌘↵`) puts it
 on the board. A FEN is the position. A PGN is played through to its last move, and its
 main line becomes the board's line, so you can step back through it — comments and side
 lines are left out, because the board holds one line. Something that is neither, a PGN
@@ -49,7 +49,7 @@ back. Right-dragging draws your own arrows and circles, as on the game screen.
 highlighted; moves after it are dimmer. Click any move to go to it.
 
 The four buttons in the panel's head go to the start, take one move back, go one move
-forward and go to the end; `Home`, `←`, `→` and `End` do the same, and `⇧←` / `⇧→` take
+forward and go to the end; `Home`, `←`, `→` and `End` do the same, and `Shift+←` / `Shift+→` take
 five moves at once. The keys are the game screen's: `F` flips the board, `E` starts and
 stops the engine, `Space` plays the engine's move and `S` opens the board settings
 ([the whole list](settings.md#the-board)). A move taken back

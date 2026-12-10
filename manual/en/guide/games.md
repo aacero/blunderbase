@@ -60,7 +60,7 @@ on the screen; **Esc** takes the cursor back out and leaves the search as it is.
 rail under **Games**, with its count beside it. It stays greyed out until a filter is set,
 since there is nothing to save yet. Two come with the app: **Losses as black** and
 **Blunders**. Hovering one
-you saved shows the × that forgets it. Picking one, there or from `⌘K`, keeps the order
+you saved shows the × that forgets it. Picking one, there or from `Ctrl+K` / `⌘K`, keeps the order
 you had the table in, and it stays highlighted however you sort or page it.
 
 ## Choose and arrange the columns
@@ -73,7 +73,7 @@ Space on the grip picks the column up, the up and down arrow keys carry it, Spac
 down and Escape puts it back where it was. Each change shows at once and is kept, and
 **Reset to default** puts every column back, in its first order.
 One column has to stay, so the last box you could untick is greyed out. **Worst**,
-**Flags** and **Collections** do not count for that, since `⇧E` and deleting your last
+**Flags** and **Collections** do not count for that, since `Shift+E` and deleting your last
 collection take them away anyway.
 
 Whichever column ends up last takes the spare width, and the row's bin moves to its end. A
@@ -113,7 +113,7 @@ once you have made a collection.
 
 ## Read the list without the engine
 
-`⇧E`, or the **Hide engine** switch in the title bar, drops the **Worst** and **Flags**
+`Shift+E`, or the **Hide engine** switch in the title bar, drops the **Worst** and **Flags**
 columns from the table, whatever you chose under **Columns**, so it says what you played
 and not how well; the **Columns** list marks both as off while the engine is hidden. A
 list left sorted by
@@ -144,14 +144,12 @@ import pass, at the budget and in the place in the queue every imported game get
 deeper look at one game is **Analyse…** on the game itself. What a pass costs is in
 [Analysis](analysis.md#which-pass-does-a-game-get).
 
-In the desktop app, right-clicking a row opens a menu with the same commands: **Open game**,
-**Open on Lichess** (or wherever the game came from), **Queue analysis**, **Show the engine**
-for a game imported with it held back, **Add to** with a tick beside each collection the
-games are all in and **New collection from this game…** under them, **Remove from
-collection** while that filter is set, and **Delete…**, which asks first as ever. Right-click
-a row inside a selection of several and the menu acts on the whole selection and says how
-many (*Delete 3 games…*); right-click any other row and that row becomes the selection on
-its own. In a browser a right-click is the browser's own menu.
+??? note "Desktop app"
+    In the desktop app, right-clicking a row opens a context menu with the same commands
+    (**Open game**, **Open on Lichess**, **Queue analysis**, **Show the engine**,
+    **Add to**, **Remove from collection**, and **Delete…**). Right-clicking inside an
+    existing selection acts on all selected rows; right-clicking another row selects it.
+    In a web browser, right-click keeps the browser's own context menu.
 
 ## Delete games
 

@@ -32,7 +32,7 @@ stehen dein Zug und was er gekostet hat, der von der Engine bevorzugte – als b
 eingezeichnet und hinter **Am besten:** genannt – mit der Phase der Partie, dazu Gegner und
 Datum. Ein Klick auf eine Kachel öffnet die Partie an diesem Zug. Ist die Reihe leer, ist in
 den analysierten Partien noch nichts wirklich schiefgegangen. Solange die Engine
-ausgeblendet ist (`⇧E`), fehlt die Reihe.
+ausgeblendet ist (`Umschalt+E`), fehlt die Reihe.
 
 ## Neueste Partien { #recent-games }
 

@@ -4,9 +4,9 @@
 
 ← und → gehen einen Zug vor oder zurück, ↑ und ↓ springen zum vorigen und nächsten
 markierten Zug, Pos1 und Ende an Anfang und Ende. Die Leertaste setzt den besten Zug der
-Engine aufs Brett – den der laufenden Engine, wenn sie an ist, sonst den der Analyse. ↵
+Engine aufs Brett – den der laufenden Engine, wenn sie an ist, sonst den der Analyse. `Enter`
 spielt den nächsten Zug der Partie und verlässt dafür eine Variante, in der du gerade stehst:
-Leertaste, Leertaste, ↵ – erst die Idee der Engine nachspielen, dann mit der Partie weiter.
+`Leertaste`, `Leertaste`, `Enter` – erst die Idee der Engine nachspielen, dann mit der Partie weiter.
 `F` dreht das Brett, `[` und `]` öffnen die vorige und die nächste Partie deiner Liste. Die
 vollständige Tastenliste steht unter [Einstellungen](settings.md).
 
@@ -147,7 +147,7 @@ schlicht `g1f3` –, und der Zug wird gespielt, sobald er nur noch eines bedeute
 ganze Variante geht so als eine Folge von Zügen hinein. Schlagzeichen, Schach und `=` sind
 freiwillig, die englischen Figurenbuchstaben gehen genauso (`Nf3`), und ein Zug, den zwei
 Figuren machen könnten (`Sd2` mit zwei Springern), wird als mehrdeutig gemeldet, bis du die
-Linie dazuschreibst. `↵` spielt das Getippte, wenn das Feld noch auf mehr wartet, `Esc`
+Linie dazuschreibst. `Enter` spielt das Getippte, wenn das Feld noch auf mehr wartet, `Esc`
 schließt es. Solange das Feld den Cursor hat, bewegen die Pfeiltasten den Cursor und nicht
 die Partie.
 
@@ -214,7 +214,7 @@ sehen. `L` tut dasselbe, ein zweiter Druck kehrt zur gewählten zurück.
 
 ## Eine Partie ohne Engine lesen { #read-a-game-without-the-engine }
 
-`⇧E` oder der Schalter **Engine ausblenden** in der Titelleiste nimmt jedes Engine-Urteil von diesem Bildschirm: den
+`Umschalt+E` oder der Schalter **Engine ausblenden** in der Titelleiste nimmt jedes Engine-Urteil von diesem Bildschirm: den
 Bewertungsbalken und die Bewertung, die `??`-Markierungen und die eingefärbten Zeilen, den
 Verlauf, die Bereiche von Engine und Maia. Die Züge, die Uhren und deine Notizen bleiben,
 und ebenso **Analysieren …**: Schreib erst auf, was deiner Meinung nach schiefging, dann
@@ -252,7 +252,7 @@ Eröffnung an falsch“ – das ist über die Partie, und im ersten Zug geschrie
 jeder Partie wieder, die genauso begonnen hat. Deshalb gehört die erste Zeile im Reiter
 **Notizen** immer dieser Partie selbst: ihre Notiz zur ganzen Partie, unter dem Etikett
 *Partie*, oder – solange es keine gibt – eine leere Zeile, die fragt, worum es in der Partie
-ging. Ein Klick darauf (oder `⇧N`) richtet das Notizfeld auf die Partie; über den
+ging. Ein Klick darauf (oder `Umschalt+N`) richtet das Notizfeld auf die Partie; über den
 Schlagwörtern steht dann **zur Partie**. Eine Partienotiz nennt keine Stellung und bleibt
 darum bei dieser Partie. Was du schon getippt hast, geht dabei nicht verloren, sondern
 wandert mit. Ein Zug auf dem Brett, ein Klick auf die Notiz eines Zuges oder `N` richten das

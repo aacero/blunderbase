@@ -9,7 +9,7 @@ to it. A saved filter is a question asked again every time you open it. A collec
 set of games that stays as you made it, and it is kept in the database, so it is the same on
 every device and your [assistant](coach.md) can read it.
 
-**Collections** in the rail, right under **Games**, opens this screen, and `⌘6` gets there
+**Collections** in the rail, right under **Games**, opens this screen, and `Ctrl+6` / `⌘6` gets there
 from anywhere. Under it the rail pins the collections you ticked **Show in the rail, under
 Collections** for (see [Make a collection](#make-a-collection)), in this screen's order,
 each with its colour square and its count. Clicking a pinned collection opens its games: the
@@ -69,8 +69,9 @@ dialog counts only the matching games not in the collection yet, which includes 
 out by hand. **Delete…** is in the dialog too, and asks first; deleting a collection leaves
 its games in the library.
 
-In the desktop app, right-clicking a card or a table row opens a menu with its three
-doors: open its games, its **Stats**, and **Edit**.
+??? note "Desktop app"
+    In the desktop app, right-clicking a card or a table row opens a context menu with its
+    three actions: open its games, its **Stats**, and **Edit**.
 
 ## Make a collection
 

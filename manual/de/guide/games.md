@@ -66,7 +66,7 @@ Filter gesetzt ist, bleibt die Schaltfläche grau: Es gibt noch nichts zu speich
 sind vorgegeben:
 **Niederlagen mit Schwarz** und **Grobe Patzer**. Fährst du über
 einen selbst gespeicherten, erscheint das Kreuz zum Entfernen. Wählst du einen aus, dort
-oder über `⌘K`, bleibt die Tabelle so sortiert, wie sie war, und der Eintrag bleibt
+oder über `Strg+K` / `⌘K`, bleibt die Tabelle so sortiert, wie sie war, und der Eintrag bleibt
 hervorgehoben, egal wie du sortierst oder blätterst.
 
 ## Spalten auswählen und anordnen { #choose-and-arrange-the-columns }
@@ -81,7 +81,7 @@ und Escape stellt sie zurück, wo sie war. Jede Änderung wirkt sofort und bleib
 **Auf Standard zurücksetzen**
 holt alle Spalten in ihrer ursprünglichen Reihenfolge zurück. Eine Spalte muss bleiben,
 deshalb ist das Kästchen der letzten Spalte, die noch einen Haken trägt, ausgegraut.
-**Verlust**, **Symbole** und **Sammlungen** zählen dabei nicht mit, denn `⇧E` und das
+**Verlust**, **Symbole** und **Sammlungen** zählen dabei nicht mit, denn `Umschalt+E` und das
 Löschen deiner letzten Sammlung nehmen sie ohnehin weg.
 
 Die Spalte, die zuletzt ganz rechts steht, bekommt den übrigen Platz, und der Papierkorb
@@ -127,7 +127,7 @@ Spalte erscheint erst, wenn du eine Sammlung angelegt hast.
 
 ## Die Liste ohne Engine lesen { #read-the-list-without-the-engine }
 
-`⇧E` oder der Schalter **Engine ausblenden** in der Titelleiste nimmt der Tabelle die
+`Umschalt+E` oder der Schalter **Engine ausblenden** in der Titelleiste nimmt der Tabelle die
 Spalten **Verlust** und **Symbole**, egal, was unter **Spalten** gewählt ist. Die Tabelle
 sagt dann, was du gespielt hast, und nicht, wie gut; in der Liste unter **Spalten** sind
 beide als ausgeschaltet markiert, solange die Engine ausgeblendet ist. Eine Liste, die nach
@@ -161,15 +161,12 @@ importierte Partie bekommt; genauer hinsehen lässt du bei einer einzelnen Parti
 **Analysieren …** in der Partie selbst. Was ein Durchlauf kostet, steht unter
 [Analyse](analysis.md#which-pass-does-a-game-get).
 
-In der Desktop-App öffnet ein Rechtsklick auf eine Zeile ein Menü mit denselben Befehlen:
-**Partie öffnen**, **Auf Lichess öffnen** (oder wo die Partie sonst herkommt), **Analyse
-einreihen**, **Engine zeigen** bei einer Partie, die mit zurückgehaltener Engine importiert
-wurde, **Hinzufügen zu** mit einem Haken an jeder Sammlung, in der alle diese Partien schon
-liegen, und darunter **Neue Sammlung aus dieser Partie …**, **Aus der Sammlung nehmen**,
-solange dieser Filter gesetzt ist, und **Löschen …**, das wie immer erst nachfragt. Liegt
-die Zeile in einer Auswahl aus mehreren, gilt das Menü der ganzen Auswahl und nennt ihre
-Größe (*3 Partien löschen …*); bei jeder anderen Zeile wird diese Zeile allein zur Auswahl.
-Im Browser bleibt es beim Kontextmenü des Browsers.
+??? note "Desktop-App"
+    In der Desktop-App öffnet ein Rechtsklick auf eine Zeile ein Kontextmenü mit denselben
+    Befehlen (**Partie öffnen**, **Auf Lichess öffnen**, **Analyse einreihen**,
+    **Engine zeigen**, **Hinzufügen zu**, **Aus der Sammlung nehmen** und **Löschen …**).
+    Ein Rechtsklick auf eine markierte Zeile gilt für die ganze Auswahl; jede andere Zeile
+    wird dadurch allein ausgewählt. Im Browser bleibt es beim Kontextmenü des Browsers.
 
 ## Partien löschen { #delete-games }
 

@@ -29,7 +29,7 @@ the position it was played from. Under the board are the move you played and wha
 the move the engine wanted — drawn as a blue arrow and named after **Best:** — with the
 phase of the game, and the opponent and the date. Click a tile and the game opens on that
 move. Empty means nothing analysed has gone badly wrong yet. While the engine is hidden
-(`⇧E`) the row is not there.
+(`Shift+E`) the row is not there.
 
 ## Recent games
 

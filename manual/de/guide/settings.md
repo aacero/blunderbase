@@ -108,8 +108,8 @@ also von jeder Auswahl außer **Nichts** erfasst, und eine importierte Fernschac
 ebenso. Partien, die schon in der Bibliothek sind, bleiben, wie sie sind; ebenso die Partien
 von Blunderbases eigenem Fernschach-Modus und Musterpartien aus dem Referenz-Explorer. In
 der Partienliste und auf der Startseite zeigt so eine Partie ein Auge statt ihres
-schlechtesten Zugs. `⇧E` blendet weiterhin alles überall aus, zusätzlich dazu; der
-Unterschied ist, dass `⇧E` ein Schalter des Browsers ist und dies an jeder Partie
+schlechtesten Zugs. `Umschalt+E` blendet weiterhin alles überall aus, zusätzlich dazu; der
+Unterschied ist, dass `Umschalt+E` ein Schalter des Browsers ist und dies an jeder Partie
 gespeichert wird.
 
 ### Was wird Maia gefragt? { #what-is-maia-asked }
@@ -182,7 +182,7 @@ Bibliothek, wie sie ist.
 
 ## Die Engine ausblenden { #hide-the-engine }
 
-Der Schalter **Engine ausblenden** ganz rechts in der oberen Leiste, oder `⇧E` von
+Der Schalter **Engine ausblenden** ganz rechts in der oberen Leiste, oder `Umschalt+E` von
 überall, blendet alles aus, was eine Engine über deine Partien gesagt hat – damit du eine
 Partie erst selbst kommentierst und dich danach überprüfst. Er ist aus, bis du ihn
 einschaltest. Dann bleibt er an, bis du ihn wieder ausschaltest, gilt für jede Partie und
@@ -241,26 +241,32 @@ Bedienelement gerade nicht auf dem Bildschirm ist, werden ausgelassen.
 
 ## Die Befehlspalette { #the-command-palette }
 
-⌘K oder **Alles durchsuchen** oben in der linken Leiste öffnet die Befehlspalette. Ohne
-Eingabe listet sie die Seiten, jede mit ihrer Taste `⌘1`–`⌘6`, sofern sie eine hat; ab zwei Zeichen findet
-sie auch Partien, Gegner, Eröffnungen und Notizen, deine gespeicherten Filter, deine
+`Strg+K` (`⌘K` unter macOS) oder **Alles durchsuchen** oben in der linken Leiste öffnet die
+Befehlspalette. Ohne Eingabe listet sie die Seiten mit ihren Schnelltasten; ab zwei Zeichen
+findet sie auch Partien, Gegner, Eröffnungen und Notizen, deine gespeicherten Filter, deine
 Sammlungen und die Statistik-Berichte. Wer „Sammlung“ tippt, bekommt alle Sammlungen
-aufgelistet. `↵` öffnet den markierten Eintrag.
+aufgelistet. `Enter` öffnet den markierten Eintrag.
 
 ## Alle Tastenkürzel { #every-keyboard-shortcut }
 
 `?` oder **Tastenkürzel** im Hilfemenü zeigt die Tasten, die auf dem aktuellen Bildschirm
 gelten.
 
+!!! note "Browser-Kürzel unter Linux und Windows"
+    Alle `Strg`-Kürzel unten reagieren unter macOS ebenso auf `⌘`. In manchen Desktop-Browsern
+    unter Linux und Windows sind `Strg+1`–`Strg+6` (Tab-Wechsel) und `Strg+Umschalt+I`
+    (Entwicklerwerkzeuge) vom Browser selbst belegt; `Strg+K` oder die Seitenleiste
+    funktioniert immer.
+
 ### Überall { #anywhere }
 
 | Taste | Wirkung |
 |---|---|
-| `⌘K` | Partien, Gegner, Eröffnungen und Notizen suchen |
-| `⇧E` | Jedes Engine-Urteil ausblenden – die Partie ohne Hilfe lesen |
+| `Strg+K` / `⌘K` | Partien, Gegner, Eröffnungen und Notizen suchen |
+| `Umschalt+E` | Jedes Engine-Urteil ausblenden – die Partie ohne Hilfe lesen |
 | `?` | Diese Liste |
-| `⌘1` … `⌘6` | Übersicht, Partien, Explorer, Notizen, Statistiken, Sammlungen |
-| `⌘⇧I` | Importieren |
+| `Strg+1` … `Strg+6` / `⌘1` … `⌘6` | Übersicht, Partien, Explorer, Notizen, Statistiken, Sammlungen |
+| `Strg+Umschalt+I` / `⌘⇧I` | Importieren |
 | `Esc` | Schließen, was gerade offen ist |
 
 ### Eine Partie analysieren: Navigation { #analysing-a-game-moving-about-it }
@@ -268,10 +274,10 @@ gelten.
 | Taste | Wirkung |
 |---|---|
 | `←` `→` | Ein Zug zurück, ein Zug vor |
-| `↵` | Der nächste Zug der Partie, auch aus einer Variante heraus |
+| `Enter` | Der nächste Zug der Partie, auch aus einer Variante heraus |
 | `↑` `,` | Der vorige markierte Zug |
 | `↓` `.` | Der nächste markierte Zug |
-| `⇧←` `⇧→` | Fünf Züge zurück, fünf Züge vor |
+| `Umschalt+←` `Umschalt+→` | Fünf Züge zurück, fünf Züge vor |
 | `Pos1` `Ende` | Die Ausgangsstellung, der letzte Zug |
 | `[` `]` | Vorige und nächste Partie deiner Liste |
 
@@ -296,7 +302,7 @@ gelten.
 | Taste | Wirkung |
 |---|---|
 | `N` | Eine Notiz zu dieser Stellung schreiben |
-| `⇧N` | Eine Notiz zur ganzen Partie schreiben |
+| `Umschalt+N` | Eine Notiz zur ganzen Partie schreiben |
 | `A` | Analysieren – genauer hinsehen lassen |
 | `P` | Diese Stellung gegen den Computer ausspielen, oder aufhören |
 | `C` | PGN kopieren |
@@ -307,7 +313,7 @@ gelten.
 |---|---|
 | `↑` `↓` | Durch die Zeilen gehen |
 | `Pos1` `Ende` | Erste und letzte Zeile |
-| `↵` | Die Partie unter dem Cursor öffnen |
+| `Enter` | Die Partie unter dem Cursor öffnen |
 | `/` | In der Liste suchen |
 | `Esc` | Das Suchfeld verlassen; der Suchtext bleibt stehen |
 
@@ -319,7 +325,7 @@ gespeicherte Partie dahinter Sinn ergeben.
 | Taste | Wirkung |
 |---|---|
 | `←` `→` | Ein Zug zurück, ein Zug vor |
-| `⇧←` `⇧→` | Fünf Züge zurück, fünf Züge vor |
+| `Umschalt+←` `Umschalt+→` | Fünf Züge zurück, fünf Züge vor |
 | `Pos1` `Ende` | Die Ausgangsstellung, der letzte Zug |
 | `F` | Brett drehen |
 | `E` | Die Engine auf dieser Stellung rechnen lassen |

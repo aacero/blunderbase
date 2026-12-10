@@ -4,8 +4,8 @@
 
 ← and → step a move, ↑ and ↓ jump to the previous and next flagged move, Home and End go
 to the ends, and Space plays the engine's best move onto the board — the live engine's
-while it is on, otherwise the analysis's. ↵ plays the game's next move; inside a line it
-leaves the line first, so Space, Space, ↵ reads the engine's idea and carries on with the
+while it is on, otherwise the analysis's. `Enter` plays the game's next move; inside a line it
+leaves the line first, so `Space`, `Space`, `Enter` reads the engine's idea and carries on with the
 game. `F` flips the board, `[` and `]` open the
 previous and next game in your list. The full list is under [Settings](settings.md).
 
@@ -131,7 +131,7 @@ opens a small box in the row under it: type `Nf3`, `exd5`, `O-O` or `e8=Q` — o
 is played the moment it can only mean one thing, so a whole line goes in as one run of
 moves. Captures, checks and `=` are optional, the piece letters of your language work
 (`Sf3` in German), and a move two pieces could make (`Nd2` with both knights able) is
-reported as ambiguous until you add the file. `↵` plays what is typed when the box is
+reported as ambiguous until you add the file. `Enter` plays what is typed when the box is
 waiting for more, `Esc` closes it. While the box has the cursor, the arrow keys move the
 caret rather than the game.
 
@@ -195,7 +195,7 @@ each other. `L` does the same, and pressed again goes back to the one you picked
 
 ## Read a game without the engine
 
-`⇧E`, or the **Hide engine** switch in the title bar, takes every engine verdict off this screen: the
+`Shift+E`, or the **Hide engine** switch in the title bar, takes every engine verdict off this screen: the
 evaluation bar and the score, the `??` badges and the tinted rows, the graph, the engine
 and Maia panels. The moves, the clocks and your notes stay, and so does **Analyse…** —
 write down what you think went wrong, then ask and see. The mode
@@ -228,7 +228,7 @@ Not every thought is about a square. "Played this on no sleep", "the plan was wr
 the opening" — that is about the game, and written on move one it would come back under
 every game that opened the same way. So the first row of the **Notes** tab is always this
 game's own: its note about the whole game, under the label *game*, or — while it has none —
-an empty row asking what the game was about. Click it (or press `⇧N`) and the note box is
+an empty row asking what the game was about. Click it (or press `Shift+N`) and the note box is
 about the game; it says **about the game** above the tags. A game note names no position,
 so it stays with this game. Whatever you had already typed moves with it rather than being
 lost. Stepping the board, clicking a move's note or pressing `N` points the box back at the

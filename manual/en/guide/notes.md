@@ -8,7 +8,7 @@ carry tags, and a note written while walking a model game or a reference line is
 yours and is kept.
 
 Or to a game entire, with no position at all: the *game* row at the top of the game
-screen's **Notes** tab (`⇧N`), or **This game** in a correspondence game. Those come back under
+screen's **Notes** tab (`Shift+N`), or **This game** in a correspondence game. Those come back under
 that one game only — see [Analysing a game](game.md#write-a-note).
 
 Wherever a note is written — the game screen, the explorer, the Board, a
@@ -47,11 +47,10 @@ the foot, **Written on …** opens the game at that move, and **In 3 games of yo
 the position in the explorer. In the list, click a line to open the whole note in place,
 and click an opponent's name to see only notes on games against them.
 
-In the desktop app a right-click offers the same from a menu. On a note: **Rewrite this
-note**, **Forget this note** (which asks first, like the bin), and the two links from its
-foot. On a line of the list: **Open this note** in place, **Open where this note was
-written**, and **Show only notes on games against …** with the opponent's name. Over selected text, or in
-the note you are rewriting, a right-click keeps its usual **Copy** and **Paste**.
+??? note "Desktop app"
+    In the desktop app, right-clicking a note or list row opens a context menu with the
+    same edit, delete, and jump actions (while keeping standard **Copy** and **Paste** over
+    selected text or inside the editor).
 
 ## Export notes
 
