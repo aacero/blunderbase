@@ -44,6 +44,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { Board } from '@/components/board/Board'
+import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { LichessConnectCard } from '@/components/lichess/ConnectLichess'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
@@ -58,6 +60,9 @@ import {
 import { parseCollectionParam } from '@/routes/stats/kit/analytics'
 import { SPEEDS } from '@/lib/api/types'
 import type { Color, ExplorerMove } from '@/lib/api/types'
+import { useLayoutMode } from '@/lib/ui/layoutMode'
+import { useIsMobile } from '@/lib/ui/media'
+import { rootPx, usePaneOrder, usePaneRatio, usePaneSize } from '@/lib/ui/paneLayout'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
@@ -177,6 +182,30 @@ export function ExplorerPage() {
 
   const [flipped, setFlipped] = useState(false)
   const boardApi = useRef<Api | null>(null)
+  const workspaceRef = useRef<HTMLDivElement | null>(null)
+  const boardPaneRef = useRef<HTMLDivElement | null>(null)
+  const mobile = useIsMobile()
+  const layoutMode = useLayoutMode()
+  const narrow = !mobile && layoutMode === 'narrow'
+  const paneOrder = usePaneOrder<'board' | 'tree'>(
+    `blunderbase.pane.explorer.order.${layoutMode}`,
+    ['board', 'tree'],
+  )
+  const boardWidth = usePaneSize({
+    storageKey: 'blunderbase.pane.explorer.wide.boardWidth',
+    min: 20,
+    max: () => {
+      const total = workspaceRef.current?.getBoundingClientRect().width ?? 0
+      return total > 0 ? Math.max(20, total / rootPx() - 20) : 50
+    },
+    fallback: 31.25,
+  })
+  const boardHeight = usePaneRatio({
+    storageKey: 'blunderbase.pane.explorer.narrow.boardRatio',
+    min: 0.25,
+    max: 0.72,
+    fallback: 0.48,
+  })
   // The longest line visited, so "forward" can walk back into what was just undone.
   const trail = useRef<string[]>(ucis)
 
@@ -375,247 +404,329 @@ export function ExplorerPage() {
     return `/games?${query.toString()}`
   }, [tagged?.eco, scope, ownFilter, period, range])
 
+  const boardFirst = paneOrder.order[0] === 'board'
+  const boardPane = (
+    <PaneSlot
+      key="board"
+      id="board"
+      label={t`Board`}
+      disabled={mobile}
+      onNodeRef={(node) => {
+        boardPaneRef.current = node
+      }}
+      style={
+        mobile
+          ? undefined
+          : narrow
+            ? { flexBasis: `${(boardHeight.ratio ?? 0.48) * 100}%` }
+            : boardWidth.size !== null
+              ? { flexBasis: `${boardWidth.size}rem` }
+              : undefined
+      }
+      className={cn(
+        'flex min-h-0 flex-none flex-col gap-3.5',
+        mobile
+          ? 'w-full'
+          : narrow
+            ? 'min-h-[14rem] w-full overflow-y-auto px-5 py-3'
+            : cn(
+                'overflow-y-auto px-5 py-[1.125rem]',
+                boardWidth.size === null && 'w-[31.25rem]',
+              ),
+      )}
+    >
+      <div className="flex flex-col gap-[0.4375rem]">
+        {/*
+          The position's name is content, not the page's title: the bar already says
+          "Explorer" in its own heading, and a second, larger heading here read as the
+          page being called "Scotch Game". So an h2 at the heading size.
+        */}
+        <div className="flex items-center gap-2">
+          <PaneDragHandle />
+          <h2 className="text-heading font-semibold text-ink">
+            {opening?.name ??
+              (line.steps.length === 0 ? t`The initial position` : t`This line`)}
+          </h2>
+          {opening?.eco ? (
+            <span className="font-mono text-label text-dim">{opening.eco}</span>
+          ) : null}
+        </div>
+        <LineBreadcrumb
+          steps={line.steps}
+          onTruncate={(ply) => setLine(truncateTo(line, ply), { remember: false })}
+        />
+      </div>
+
+      <Board
+        fen={previewLine?.fen ?? line.fen}
+        orientation={orientation}
+        lastMove={previewLine?.lastMove ?? line.lastMove}
+        turnColor={previewLine?.turn ?? line.turn}
+        // Never `viewOnly` for the preview — see the `dests` effect above. A drag
+        // while one is showing is stopped by emptying the destinations instead.
+        viewOnly={false}
+        onMove={(orig, dest) => {
+          const next = withMove(line, orig, dest)
+          if (next) setLine(next)
+          // Nothing was played, so put the piece back where the FEN says it is.
+          else boardApi.current?.set({ fen: line.fen })
+        }}
+        className={cn(
+          mobile
+            ? 'w-full'
+            : narrow
+              ? 'mx-auto w-full max-w-[28.75rem]'
+              : 'w-full max-w-[38rem]',
+        )}
+        ref={boardApi}
+      />
+
+      <div className="flex items-center gap-2.5 max-md:flex-wrap">
+        {/* "Do one of these": attached faces, the same group as the game's transport. */}
+        <ButtonGroup label={t`Move navigation`}>
+          <ButtonGroupItem
+            aria-label={t`Back one move`}
+            title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
+            onClick={back}
+            disabled={line.steps.length === 0}
+          >
+            <ChevronLeft aria-hidden />
+          </ButtonGroupItem>
+          <ButtonGroupItem
+            aria-label={t`Forward one move`}
+            title={t`Forward one move (→)`}
+            onClick={forward}
+          >
+            <ChevronRight aria-hidden />
+          </ButtonGroupItem>
+        </ButtonGroup>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => setFlipped((current) => !current)}
+        >
+          <FlipVertical2 aria-hidden />
+          <Trans>Flip</Trans>
+        </Button>
+        {line.steps.length > 0 ? (
+          <Button variant="secondary" size="sm" onClick={() => setLine([])}>
+            <RotateCcw aria-hidden />
+            <Trans>Reset</Trans>
+          </Button>
+        ) : null}
+        {/*
+          In the board's own control row, exactly where the game screen puts "← Back to
+          explorer" for a game opened from here: the two doors between these screens are
+          one feature and they sit in the same place on both sides of it.
+        */}
+        {backToGame ? (
+          <Link
+            to={backToGame}
+            className={cn(WAY_BACK, 'inline-flex h-7 items-center px-2.5 text-data')}
+          >
+            <Trans>← Back to game</Trans>
+          </Link>
+        ) : null}
+        <div className="flex-1" />
+        <span className="font-mono text-label tabular text-dim">
+          <Trans>
+            {turn} to move · ply {ply}
+          </Trans>
+        </span>
+      </div>
+
+      {/*
+        Under the board rather than in the tree pane: a note is about the position on
+        the board, and it is written while looking at it. It also keeps the right pane
+        to one thing — the tree and the games under it — which is what makes the tree's
+        ten-row cap enough to hold everything below the table still.
+      */}
+      <PositionNotes fen={line.fen} />
+
+      {/* The owner's results in this line — there is no reference equivalent. */}
+      {reference ? null : (
+        <LineSummary tree={tree.data} ply={line.ply} loading={tree.isPending} />
+      )}
+    </PaneSlot>
+  )
+
+  const treePane = (
+    <PaneSlot
+      key="tree"
+      id="tree"
+      label={t`Move tree`}
+      disabled={mobile}
+      className={cn(
+        'flex min-w-0 flex-1 flex-col gap-3.5',
+        mobile
+          ? 'flex-none overflow-visible'
+          : narrow
+            ? 'min-h-[12rem] overflow-y-auto px-5 py-3'
+            : 'overflow-y-auto px-5 py-[1.125rem]',
+      )}
+    >
+      <div className="@container flex flex-none flex-col gap-2">
+        <div className="flex items-center gap-2 max-md:flex-wrap">
+          <PaneDragHandle />
+          <span className="text-data font-semibold text-ink">
+            {source === 'mine'
+              ? t`Your move tree from here`
+              : source === 'masters'
+                ? t`What masters play from here`
+                : t`What lichess plays from here`}
+          </span>
+        </div>
+        {/*
+          One small form, leading the pane rather than trailing the title, because these
+          controls decide what every number below them means — which book is open, which
+          of the owner's colours count, which games.
+        */}
+        <div className="flex flex-col gap-1.5 max-md:relative @min-[25.5rem]:grid @min-[25.5rem]:grid-cols-[max-content_minmax(0,max-content)] @min-[25.5rem]:items-start @min-[25.5rem]:justify-start @min-[25.5rem]:gap-x-5">
+          <div className="flex flex-col gap-1.5">
+            <FilterField label={t`Games from`}>
+              <SourceToggle
+                source={source}
+                onChange={(next) => setLens('source', next === 'mine' ? null : next)}
+              />
+            </FilterField>
+            <FilterField label={t`Colour`}>
+              <ScopeToggle scope={scope} onChange={setScope} disabled={reference} />
+            </FilterField>
+          </div>
+          {source === 'mine' ? (
+            <OwnFilters
+              speeds={ownSpeeds}
+              period={period}
+              onSpeeds={(next) =>
+                setLens('tc', next.length === SPEEDS.length ? null : formatCsv(next))
+              }
+              // A quick pick and typed days are one lens: choosing either clears the other.
+              onPeriod={(next) => setLenses({ period: next, from: null, to: null })}
+              range={range}
+              onRange={(next) =>
+                setLenses({ period: null, from: next?.from ?? null, to: next?.to ?? null })
+              }
+              collections={collectionList}
+              collection={collection}
+              onCollection={(next) =>
+                setLens('collection', next === null ? null : String(next))
+              }
+            />
+          ) : null}
+          {source === 'lichess' ? (
+            <ReferenceFilters
+              speeds={speeds}
+              ratings={ratings}
+              onSpeeds={(next: Speed[]) => setLens('speeds', formatCsv(next))}
+              onRatings={(next: number[]) => setLens('ratings', formatCsv(next))}
+            />
+          ) : null}
+        </div>
+      </div>
+
+      {reference ? (
+        tokenReason ? (
+          <LichessConnectCard reason={tokenReason} />
+        ) : book.isError ? (
+          <Failure
+            title={t`Could not read that database`}
+            message={book.error?.message ?? t`Lichess did not answer.`}
+            onRetry={() => void book.refetch()}
+          />
+        ) : (
+          <>
+            <ReferenceMoveTable
+              data={book.data}
+              ply={line.ply}
+              loading={book.isPending}
+              onPlay={(move) => play(move.uci)}
+              onPreview={onPreview}
+            />
+
+            <ModelGames
+              source={source}
+              games={book.data?.top_games ?? []}
+              loading={book.isPending}
+            />
+          </>
+        )
+      ) : tree.isError ? (
+        <Failure
+          title={t`Could not read the tree`}
+          message={tree.error?.message ?? t`The backend did not answer.`}
+          onRetry={() => void tree.refetch()}
+        />
+      ) : (
+        <>
+          <MoveTreeTable
+            tree={tree.data}
+            ply={line.ply}
+            loading={tree.isPending}
+            onPlay={(move: ExplorerMove) => play(move.uci)}
+            onPreview={onPreview}
+          />
+
+          <GamesInLine
+            games={occurrences.data ?? []}
+            loading={occurrences.isPending}
+            total={totalGames}
+            libraryHref={libraryHref}
+          />
+        </>
+      )}
+    </PaneSlot>
+  )
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <SetPageChrome breadcrumb={[{ label: t`Explorer`, to: '/explorer' }]} manual="guide/explorer" />
 
-      {/*
-        Below `md` the two panels become one column that scrolls as a whole: the board and
-        its controls first, the tree under them. The desktop layout is two panes that never
-        scroll together — the tree scrolls inside itself against a fixed board — and on a
-        phone that would be a 460px board over a 200px scroller, so the outer row takes the
-        scrolling and both panes go back to normal flow.
-      */}
-      <div className="flex min-h-0 flex-1 gap-[1.125rem] overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3">
-        <div className="flex w-[31.25rem] flex-none flex-col gap-3.5 max-md:w-full">
-          <div className="flex flex-col gap-[0.4375rem]">
-            {/*
-              The position's name is content, not the page's title: the bar already says
-              "Explorer" in its own heading, and a second, larger heading here read as the
-              page being called "Scotch Game". So an h2 at the heading size.
-            */}
-            <div className="flex items-baseline gap-2">
-              <h2 className="text-heading font-semibold text-ink">
-                {opening?.name ??
-                  (line.steps.length === 0 ? t`The initial position` : t`This line`)}
-              </h2>
-              {opening?.eco ? (
-                <span className="font-mono text-label text-dim">{opening.eco}</span>
-              ) : null}
-            </div>
-            <LineBreadcrumb
-              steps={line.steps}
-              onTruncate={(ply) => setLine(truncateTo(line, ply), { remember: false })}
-            />
-          </div>
-
-          <Board
-            fen={previewLine?.fen ?? line.fen}
-            orientation={orientation}
-            lastMove={previewLine?.lastMove ?? line.lastMove}
-            turnColor={previewLine?.turn ?? line.turn}
-            // Never `viewOnly` for the preview — see the `dests` effect above. A drag
-            // while one is showing is stopped by emptying the destinations instead.
-            viewOnly={false}
-            onMove={(orig, dest) => {
-              const next = withMove(line, orig, dest)
-              if (next) setLine(next)
-              // Nothing was played, so put the piece back where the FEN says it is.
-              else boardApi.current?.set({ fen: line.fen })
-            }}
-            className="w-[28.75rem] max-md:w-full"
-            ref={boardApi}
-          />
-
-          <div className="flex items-center gap-2.5 max-md:flex-wrap">
-            {/* "Do one of these": attached faces, the same group as the game's transport. */}
-            <ButtonGroup label={t`Move navigation`}>
-              <ButtonGroupItem
-                aria-label={t`Back one move`}
-                title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
-                onClick={back}
-                disabled={line.steps.length === 0}
-              >
-                <ChevronLeft aria-hidden />
-              </ButtonGroupItem>
-              <ButtonGroupItem
-                aria-label={t`Forward one move`}
-                title={t`Forward one move (→)`}
-                onClick={forward}
-              >
-                <ChevronRight aria-hidden />
-              </ButtonGroupItem>
-            </ButtonGroup>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setFlipped((current) => !current)}
-            >
-              <FlipVertical2 aria-hidden />
-              <Trans>Flip</Trans>
-            </Button>
-            {line.steps.length > 0 ? (
-              <Button variant="secondary" size="sm" onClick={() => setLine([])}>
-                <RotateCcw aria-hidden />
-                <Trans>Reset</Trans>
-              </Button>
-            ) : null}
-            {/*
-              In the board's own control row, exactly where the game screen puts "← Back to
-              explorer" for a game opened from here: the two doors between these screens are
-              one feature and they sit in the same place on both sides of it.
-            */}
-            {backToGame ? (
-              <Link
-                to={backToGame}
-                className={cn(WAY_BACK, 'inline-flex h-7 items-center px-2.5 text-data')}
-              >
-                <Trans>← Back to game</Trans>
-              </Link>
-            ) : null}
-            <div className="flex-1" />
-            <span className="font-mono text-label tabular text-dim">
-              <Trans>
-                {turn} to move · ply {ply}
-              </Trans>
-            </span>
-          </div>
-
-          {/*
-            Under the board rather than in the tree pane: a note is about the position on
-            the board, and it is written while looking at it. It also keeps the right pane
-            to one thing — the tree and the games under it — which is what makes the tree's
-            ten-row cap enough to hold everything below the table still.
-          */}
-          <PositionNotes fen={line.fen} />
-
-          {/* The owner's results in this line — there is no reference equivalent. */}
-          {reference ? null : (
-            <LineSummary tree={tree.data} ply={line.ply} loading={tree.isPending} />
+      <PaneDragGroup
+        disabled={mobile}
+        onDrop={(from, to) => paneOrder.swap(from as 'board' | 'tree', to as 'board' | 'tree')}
+      >
+        <div
+          ref={workspaceRef}
+          data-layout-mode={layoutMode}
+          className={cn(
+            'flex min-h-0 flex-1',
+            mobile
+              ? 'flex-col gap-3 overflow-y-auto px-3 py-3'
+              : narrow
+                ? 'flex-col overflow-hidden'
+                : 'flex-row overflow-hidden',
           )}
-        </div>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-3.5 overflow-y-auto max-md:flex-none max-md:overflow-visible">
-          <div className="@container flex flex-none flex-col gap-2">
-            <div className="flex items-center gap-2.5 max-md:flex-wrap">
-              <span className="text-data font-semibold text-ink">
-                {source === 'mine'
-                  ? t`Your move tree from here`
-                  : source === 'masters'
-                    ? t`What masters play from here`
-                    : t`What lichess plays from here`}
-              </span>
-            </div>
-            {/*
-              One small form, leading the pane rather than trailing the title, because these
-              controls decide what every number below them means — which book is open, which
-              of the owner's colours count, which games. Every control is named: a segment
-              by the label beside it (a segment cannot hold its own), a picker by
-              "Label: value" inside its face. Two columns when the pane has the room (the
-              segments, then the pickers, row for row), one column below that with the
-              pickers side by side; a container query rather than a breakpoint, since the
-              pane is 370px wide on a 1280 screen and 1000px on a 1920 one.
-
-              The scope is a statement about the owner's games, so a reference source
-              disables it rather than hiding it: the answer is "not applicable", not
-              "gone", and the table below never jumps. `max-md:relative` makes the whole
-              form the phone's anchor for the pickers' popovers (`FilterPopover`).
-            */}
-            <div className="flex flex-col gap-1.5 max-md:relative @min-[25.5rem]:grid @min-[25.5rem]:grid-cols-[max-content_minmax(0,max-content)] @min-[25.5rem]:items-start @min-[25.5rem]:justify-start @min-[25.5rem]:gap-x-5">
-              <div className="flex flex-col gap-1.5">
-                <FilterField label={t`Games from`}>
-                  <SourceToggle
-                    source={source}
-                    onChange={(next) => setLens('source', next === 'mine' ? null : next)}
-                  />
-                </FilterField>
-                <FilterField label={t`Colour`}>
-                  <ScopeToggle scope={scope} onChange={setScope} disabled={reference} />
-                </FilterField>
-              </div>
-              {source === 'mine' ? (
-                <OwnFilters
-                  speeds={ownSpeeds}
-                  period={period}
-                  onSpeeds={(next) =>
-                    setLens('tc', next.length === SPEEDS.length ? null : formatCsv(next))
-                  }
-                  // A quick pick and typed days are one lens: choosing either clears the other.
-                  onPeriod={(next) => setLenses({ period: next, from: null, to: null })}
-                  range={range}
-                  onRange={(next) =>
-                    setLenses({ period: null, from: next?.from ?? null, to: next?.to ?? null })
-                  }
-                  collections={collectionList}
-                  collection={collection}
-                  onCollection={(next) =>
-                    setLens('collection', next === null ? null : String(next))
-                  }
-                />
-              ) : null}
-              {source === 'lichess' ? (
-                <ReferenceFilters
-                  speeds={speeds}
-                  ratings={ratings}
-                  onSpeeds={(next: Speed[]) => setLens('speeds', formatCsv(next))}
-                  onRatings={(next: number[]) => setLens('ratings', formatCsv(next))}
-                />
-              ) : null}
-            </div>
-          </div>
-
-          {reference ? (
-            tokenReason ? (
-              <LichessConnectCard reason={tokenReason} />
-            ) : book.isError ? (
-              <Failure
-                title={t`Could not read that database`}
-                message={book.error?.message ?? t`Lichess did not answer.`}
-                onRetry={() => void book.refetch()}
-              />
-            ) : (
-              <>
-                <ReferenceMoveTable
-                  data={book.data}
-                  ply={line.ply}
-                  loading={book.isPending}
-                  onPlay={(move) => play(move.uci)}
-                  onPreview={onPreview}
-                />
-
-                <ModelGames
-                  source={source}
-                  games={book.data?.top_games ?? []}
-                  loading={book.isPending}
-                />
-              </>
-            )
-          ) : tree.isError ? (
-            <Failure
-              title={t`Could not read the tree`}
-              message={tree.error?.message ?? t`The backend did not answer.`}
-              onRetry={() => void tree.refetch()}
+        >
+          {mobile || boardFirst ? boardPane : treePane}
+          {mobile ? null : narrow ? (
+            <PaneSplitter
+              orientation="horizontal"
+              label={t`Board pane height`}
+              onResizeStart={() =>
+                boardHeight.startDrag(
+                  boardPaneRef.current?.getBoundingClientRect().height ?? 0,
+                  workspaceRef.current?.getBoundingClientRect().height ?? 0,
+                )
+              }
+              onResize={(deltaPx) => boardHeight.onDrag(boardFirst ? deltaPx : -deltaPx)}
+              onResizeEnd={boardHeight.endDrag}
+              onReset={boardHeight.reset}
             />
           ) : (
-            <>
-              <MoveTreeTable
-                tree={tree.data}
-                ply={line.ply}
-                loading={tree.isPending}
-                onPlay={(move: ExplorerMove) => play(move.uci)}
-                onPreview={onPreview}
-              />
-
-              <GamesInLine
-                games={occurrences.data ?? []}
-                loading={occurrences.isPending}
-                total={totalGames}
-                libraryHref={libraryHref}
-              />
-            </>
+            <PaneSplitter
+              orientation="vertical"
+              label={t`Board column width`}
+              onResizeStart={() =>
+                boardWidth.startDrag(boardPaneRef.current?.getBoundingClientRect().width)
+              }
+              onResize={(deltaPx) => boardWidth.onDrag(boardFirst ? deltaPx : -deltaPx)}
+              onResizeEnd={boardWidth.endDrag}
+              onReset={boardWidth.reset}
+            />
           )}
+          {mobile || boardFirst ? treePane : boardPane}
         </div>
-      </div>
+      </PaneDragGroup>
     </div>
   )
 }

@@ -18,6 +18,7 @@ import { SideDot } from '@/components/badges/SideDot'
 import { Board, type BoardArrow, type BoardSquare } from '@/components/board/Board'
 import { BoardSettingsButton } from '@/components/board/BoardSettings'
 import { AnalyseButton } from '@/components/analysis/AnalyseButton'
+import { PaneDragHandle } from '@/components/layout/DraggablePane'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { ButtonGroup, ButtonGroupItem } from '@/components/ui/button-group'
 import type { Color, GameRunSummary, GameSummary, MoveRow, RunResponse } from '@/lib/api/types'
@@ -26,6 +27,7 @@ import { formatScore, type Score } from '@/lib/chess/evaluation'
 import { materialBalance, type CapturedRole, type MaterialBalance } from '@/lib/chess/material'
 import { useBoardArrowPrefs } from '@/lib/board/arrowPrefs'
 import { useWheelStep } from '@/lib/board/wheelStep'
+import type { LayoutMode } from '@/lib/ui/layoutMode'
 import { cn } from '@/lib/utils'
 
 import type { AnalysisLine } from '../analysisLine'
@@ -207,6 +209,18 @@ export interface BoardPanelProps {
    * explorer's stand-in) has no player rows either, and falls back on its own.
    */
   toolsInRow?: boolean
+  /**
+   * Workspace orientation on desktop: `wide` sizes the board against the full viewport height
+   * (`100dvh`), while `narrow` (portrait) sizes it against its own resizable pane height
+   * (`100cqh`) so dragging the horizontal splitter scales the board smoothly in real time.
+   */
+  layoutMode?: LayoutMode
+  /**
+   * Size the board to its own pane's live height (`100cqh`) instead of `100dvh`. True in
+   * portrait mode and whenever another pane (such as Evaluation or Engine) is docked above
+   * or below the board in wide mode.
+   */
+  constrainToPane?: boolean
   className?: string
 }
 
@@ -278,8 +292,11 @@ export function BoardPanel({
   actions,
   menu = [],
   toolsInRow = false,
+  layoutMode = 'wide',
+  constrainToPane,
   className,
 }: BoardPanelProps) {
+  const fitPane = constrainToPane ?? layoutMode === 'narrow'
   const { t } = useLingui()
   // The button holds while a run somebody asked for is live (or the press is in flight):
   // a second press then would be a second run of the same thing. An import pass does not
@@ -441,9 +458,13 @@ export function BoardPanel({
       // width exists to prevent.
       className={cn(
         'flex flex-col gap-2',
-        engineHidden
-          ? 'md:w-[min(100%,calc(100dvh-12.8125rem))]'
-          : 'md:w-[min(100%,calc(100dvh-11.3125rem))]',
+        fitPane
+          ? engineHidden
+            ? 'mx-auto w-[min(100%,calc(100cqh-7.5rem))]'
+            : 'mx-auto w-[min(100%,calc(100cqh-6rem))]'
+          : engineHidden
+            ? 'md:w-[min(100%,calc(100dvh-12.8125rem))]'
+            : 'md:w-[min(100%,calc(100dvh-11.3125rem))]',
         className,
       )}
     >
@@ -460,7 +481,16 @@ export function BoardPanel({
         // board is *showing* rather than about the game, they are pressed with the eye on
         // the board, and up here they cost the board nothing — which is the whole of why
         // the control row under it fits on one line again.
-        tools={inRow ? null : tools}
+        tools={
+          inRow ? (
+            <PaneDragHandle />
+          ) : (
+            <>
+              <PaneDragHandle />
+              {tools}
+            </>
+          )
+        }
       />
 
       {/*
@@ -589,7 +619,10 @@ export function BoardPanel({
           // binds on a short phone (at 812 the board is already full width and the `100%`
           // wins), and short phones are the un-notched ones whose insets are zero.
           className={cn(
-            'min-w-0 max-w-[min(100%,calc(100dvh-12.8125rem))] flex-1 max-md:max-w-[min(100%,calc(100dvh-22.75rem))]',
+            'min-w-0 flex-1',
+            fitPane
+              ? 'max-w-[min(100%,calc(100cqh-7.5rem))]'
+              : 'max-w-[min(100%,calc(100dvh-12.8125rem))] max-md:max-w-[min(100%,calc(100dvh-22.75rem))]',
             previewDim && 'bb-preview-dim',
           )}
         >

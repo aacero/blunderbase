@@ -19,7 +19,9 @@ import { rememberTrail, resetTrail } from '@/routes/games/gameTrail'
 
 import { toast } from '@/lib/toast'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
+import { resetLayoutMode, setLayoutMode } from '@/lib/ui/layoutMode'
 import { MOBILE_QUERY } from '@/lib/ui/media'
+import { resetAllPaneLayouts } from '@/lib/ui/paneLayout'
 
 import { COMPOSER_TEXT_ID } from './components/NoteComposer'
 import { GamePage, MOVES_WIDTH_KEY } from './GamePage'
@@ -2962,5 +2964,73 @@ describe('GamePage notes', () => {
     await screen.findByText('Scandinavian Defense')
     await waitFor(() => expect(screen.getByText('ply 2 / 4')).toBeInTheDocument())
   })
+})
 
+describe('wide / narrow layout mode and draggable panes', () => {
+  afterEach(() => {
+    setLayoutMode('wide')
+    resetLayoutMode()
+    resetAllPaneLayouts()
+  })
+
+  it('stacks the board over all workspace panes in narrow (portrait) mode with a horizontal board splitter', async () => {
+    setLayoutMode('narrow')
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+
+    // All analytical panes stay visible below the board rather than collapsing to phone tabs.
+    expect(screen.getByTestId('board-column')).toBeInTheDocument()
+    expect(screen.getByTestId('moves-column')).toBeInTheDocument()
+    expect(screen.getByTestId('maia-panel')).toBeInTheDocument()
+    expect(screen.getByTestId('move-list')).toBeInTheDocument()
+    expect(screen.getByTestId('notes-track')).toBeInTheDocument()
+    expect(screen.getByTestId('evaluation-plot')).toBeInTheDocument()
+
+    // Horizontal splitter separates board and workspace; vertical Moves column width splitter is gone.
+    expect(screen.getByRole('separator', { name: 'Board pane height' })).toHaveAttribute(
+      'aria-orientation',
+      'horizontal',
+    )
+    expect(screen.queryByRole('separator', { name: 'Moves column width' })).not.toBeInTheDocument()
+
+    // Inner splitters and pane drag handles remain available in portrait mode.
+    expect(screen.getByRole('separator', { name: 'Maia and engine width' })).toBeInTheDocument()
+    expect(screen.getByRole('separator', { name: 'Moves and notes width' })).toBeInTheDocument()
+    expect(screen.getByRole('separator', { name: 'Engine pane height' })).toBeInTheDocument()
+    expect(screen.getByRole('separator', { name: 'Evaluation graph height' })).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-board')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-maia')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-stockfish')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-moves')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-notes')).toBeInTheDocument()
+    expect(screen.getByTestId('pane-drag-eval')).toBeInTheDocument()
+  })
+
+  it('allows docking another pane (e.g. Evaluation) beneath the board in wide mode', async () => {
+    const storage = memoryStorage()
+    storage.setItem(
+      'blunderbase.pane.game.wide.cols',
+      JSON.stringify([
+        ['board', 'eval'],
+        ['engine', 'moves-notes'],
+      ]),
+    )
+    vi.stubGlobal('localStorage', storage)
+
+    renderPage()
+    await screen.findByText('Scandinavian Defense')
+
+    const leftCol = screen.getByTestId('board-column')
+    const rightCol = screen.getByTestId('moves-column')
+    // Evaluation graph now sits inside the board's column, separated by a horizontal splitter.
+    expect(within(leftCol).getByTestId('evaluation-plot')).toBeInTheDocument()
+    expect(within(leftCol).getByRole('separator', { name: 'Evaluation graph height' })).toHaveAttribute(
+      'aria-orientation',
+      'horizontal',
+    )
+    // Right column holds engine and moves/notes without the evaluation graph.
+    expect(within(rightCol).queryByTestId('evaluation-plot')).not.toBeInTheDocument()
+    expect(within(rightCol).getByTestId('maia-panel')).toBeInTheDocument()
+    expect(within(rightCol).getByTestId('move-list')).toBeInTheDocument()
+  })
 })

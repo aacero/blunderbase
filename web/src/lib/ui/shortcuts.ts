@@ -425,6 +425,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     shortcuts: [
       { keys: ['⌘K'], label: msg`Search games, opponents, openings and notes` },
       { keys: ['⇧E'], label: msg`Hide the engine's evaluations, flags and panels` },
+      { keys: ['⇧L'], label: msg`Switch between wide (landscape) and narrow (portrait) layout` },
       { keys: ['?'], label: msg`This list` },
       { keys: ['⌘1'], label: msg`Dashboard` },
       { keys: ['⌘2'], label: msg`Games` },

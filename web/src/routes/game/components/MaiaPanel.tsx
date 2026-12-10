@@ -11,6 +11,8 @@ import {
 } from '@/components/analysis/InfiniteAnalysisPanel'
 import { LinePreviewRowChip } from '@/components/analysis/LinePreviewSettings'
 import { MiniBoard } from '@/components/board/MiniBoard'
+import { PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { Readout } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { PickerSelect, type PickerSelectOption } from '@/components/ui/native-select'
@@ -173,6 +175,20 @@ export interface MaiaPanelProps {
    * out where nothing can be queued — a model game nobody has added to the library.
    */
   analyse?: Omit<AnalyseButtonProps, 'variant'>
+  /**
+   * Resizable and drag-rearrangeable split between Maia and the engine pane (desktop
+   * GamePage). Omitted on phones and standalone renders so the panel falls back to its
+   * static two-column grid.
+   */
+  paneLayout?: {
+    order: readonly ('maia' | 'stockfish')[]
+    ratio: number | null
+    onResizeStart: (maiaPx: number, totalPx: number) => void
+    onResize: (deltaPx: number) => void
+    onResizeEnd: () => void
+    onReset: () => void
+    customHeight?: boolean
+  }
   className?: string
 }
 
@@ -250,6 +266,7 @@ export function MaiaPanel({
   onPlayLine,
   search,
   analyse,
+  paneLayout,
   className,
 }: MaiaPanelProps) {
   const { t } = useLingui()
@@ -329,34 +346,317 @@ export function MaiaPanel({
   const peek = peekReplay ? peekFen(peekReplay, prefs, peekState) : null
   const peekLabel = peekReplay ? peekCaption(peekReplay, prefs, peekState, numberedPly, notate) : null
 
+  const bandRef = useRef<HTMLDivElement>(null)
+  const maiaSectionRef = useRef<HTMLDivElement | null>(null)
+
+  const maiaContent = (
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      {/* A container, because this column is usually at its floor: there the "live" word
+          leaves and the pulsing dot inside the level picker says it instead, so the picker
+          is never the thing pushed off. */}
+      <div className="bb-pane-title @container flex-nowrap gap-1 px-1.5">
+        <PaneDragHandle />
+        {/*
+          The visible label is the level itself, as a strip picker: the header has room
+          for one reading of who this column speaks for, and "Maia 1700" is that reading
+          whether or not it can be changed. Comparing every level is one more value of
+          the same choice ("All levels, side by side"), not an unlabelled toggle beside it.
+        */}
+        <LevelLabel
+          rating={rating}
+          levels={levels}
+          onSelectLevel={onSelectLevel}
+          // The setting, not whether a grid is drawn: with compare on and one level here the
+          // picker still says so, so the reader can see how to get back out of it.
+          compare={showHuman && compare}
+          onCompareChange={canCompare ? onCompareChange : undefined}
+          pulse={showHuman && !!live?.pending}
+        />
+        <div className="flex-1" />
+        {showHuman && live ? <LivePill pending={live.pending} /> : null}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-[0.4375rem] py-1.5">
+        {/* Switched off, the column holds its place and says nothing at all. */}
+        {!showHuman ? null : comparing ? (
+          <CompareGrid columns={comparison} onHoverMove={onHoverMove} onPlayLine={onPlayLine} />
+        ) : human.length === 0 ? (
+          <p className="px-1 py-1 text-data text-dim">
+            {live?.pending ? <Trans>Reading this position…</Trans> : '–'}
+          </p>
+        ) : (
+          // Tight rather than spaced: each row's own background is a measurement, and
+          // measurements you compare by eye belong on one stack with nothing between them.
+          <div className="flex flex-col gap-0.5">
+            {human.map((move) => (
+              <HumanRow
+                key={move.uci}
+                move={move}
+                onHoverMove={onHoverMove}
+                onPlay={onPlayLine ? () => onPlayLine([move.uci], 0) : undefined}
+              />
+            ))}
+          </div>
+        )}
+
+        {showHuman && live && rollout.length > 0 ? (
+          <Rollout rollout={rollout} ply={ply} onPlayLine={onPlayLine} />
+        ) : null}
+      </div>
+    </section>
+  )
+
+  const engineContent = (
+    <section
+      ref={linesRef}
+      data-testid="maia-engine-lines"
+      className={cn(
+        'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden',
+        !paneLayout && 'border-l border-edge-strong max-md:border-t max-md:border-l-0',
+      )}
+    >
+      {/* A container, so the readouts on the strip can give way by the strip's own
+          width rather than the window's: this pane is narrow at widths where the screen
+          is not, and it is the switch at the end that must survive (`LiveSearchMeta`). */}
+      {/* The strip's order is the grammar's: tabs │ facts … │ tools (spec §3.3). The
+          facts say what the pane is showing; the tools after the rule act on it. */}
+      <div className="bb-pane-title @container gap-1 pr-2">
+        <PaneDragHandle />
+        {search ? (
+          <>
+            <EnginePaneTabs search={search} hasRun={!!run} />
+            <span aria-hidden className={cn(STRIP_RULE, 'mx-1')} />
+          </>
+        ) : null}
+        {onLive && search ? (
+          // The name it draws is the engine picker, the way the Maia level is its own.
+          <LiveSearchStatus stream={search.stream} dot={false} pick />
+        ) : run && !run.engine ? null : (
+          // A fact about the pane, not a heading competing with the tabs: the run's
+          // engine in body, "No engine run" in the quieter soft. A run that names no
+          // engine says nothing here rather than "No engine run" over its own lines.
+          <span
+            className={cn(
+              'min-w-0 shrink truncate text-label',
+              run ? 'text-body' : 'text-soft',
+            )}
+          >
+            {run?.engine ?? t`No engine run`}
+          </span>
+        )}
+        {/* The run's MPV, a flat readout: a fact of the run that cannot be changed here.
+            It leaves a strip under 20rem (the pane at 1280), after the Arrows word, so
+            the Analyse button at the end is never the thing pushed off. */}
+        {!onLive && run?.multipv ? (
+          <Readout num className="ml-1 flex-none @max-[20rem]:hidden">
+            MPV {run.multipv}
+          </Readout>
+        ) : null}
+        {/* The analysis board's own purple, the colour the score chip under the board
+            takes while it is reading the same line: these rows are the tail of a line
+            the run drew, not a new opinion about the position in front of you. A
+            readout, so a borderless tint. */}
+        {alongLine && !onLive ? (
+          <span
+            data-testid="maia-engine-along-line"
+            title={t`The rest of the line this run gave, from where the board now stands`}
+            className="flex-none rounded-sm bg-brilliant/10 px-[0.3125rem] py-px text-meta text-brilliant"
+          >
+            <Trans>along its line</Trans>
+          </span>
+        ) : null}
+        {/* The spacer and the readouts are one element, and the only one on the strip
+            that yields: it takes what is left and clips its own contents, so when the
+            pane runs out of width the numbers go and the tools after them stay where a
+            hand expects them. */}
+        <div className="flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden">
+          {onLive && search ? (
+            <LiveSearchMeta stream={search.stream} />
+          ) : (
+            <>
+              {/* The limit the run stopped each move at, whichever of the three it was:
+                  a run from the Analyse dialog carries one, an import pass nodes. */}
+              {run?.depth ? <Readout num className="flex-none">d{run.depth}</Readout> : null}
+              {run?.seconds ? (
+                <Readout num className="flex-none">
+                  <Trans>{run.seconds}s a move</Trans>
+                </Readout>
+              ) : null}
+              {nodes !== '—' ? (
+                <Readout num className="flex-none @max-[30rem]:hidden">
+                  <Trans>{nodes} nodes</Trans>
+                </Readout>
+              ) : null}
+            </>
+          )}
+        </div>
+        {(onLive && search) || onHoverLine || (analyse && !onLive) ? (
+          <span aria-hidden className={cn(STRIP_RULE, 'mx-1')} />
+        ) : null}
+        {/* The search's line count, on Live: a picker, since it can be changed. */}
+        {onLive && search ? <LiveLinesChip stream={search.stream} /> : null}
+        {/*
+          What hovering a line does. The gear that held the rest of those settings is
+          under the board (`components/board/BoardSettings`), where a reader actually
+          meets it; this stays because it belongs to the rows right below it.
+        */}
+        {onHoverLine ? <LinePreviewRowChip compact={onLive || 'narrow'} /> : null}
+        {/*
+          The stored run's verb, on the Run tab only: on Live the readouts beside it are
+          the search's, and a button there would seem to act on them.
+        */}
+        {analyse && !onLive ? <AnalyseButton {...analyse} variant="strip" /> : null}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[0.4375rem] py-1.5">
+        {onLive && search ? (
+          <LiveSearchLines
+            stream={search.stream}
+            fen={fen ?? null}
+            ply={numberedPly}
+            orientation={orientation}
+            onHoverMove={onHoverMove}
+            onHoverLine={onHoverLine}
+            // The wheel is this section's: its listener above covers the live rows as
+            // well as the run's, and a second one on the rows would step twice.
+            onStepPreview={undefined}
+            onPlayLine={onPlayLine}
+            previewLine={previewLine}
+            previewPly={previewPly}
+            peek={false}
+            onHovered={(row, over) =>
+              setHovered((current) => (over ? row : current === row ? null : current))
+            }
+            // The Live tab starts the search; this is the way back in once it stopped.
+            onStart={() => search.stream.setEnabled(true)}
+          />
+        ) : /* Switched off, the column holds its place and says nothing at all — the same
+            rule the human column beside it follows. */
+        !showEngine ? null : engine.length === 0 ? (
+          <p className="px-1 py-1 text-data text-dim">–</p>
+        ) : (
+          <div className="flex flex-col gap-0.5">
+            {engine.map((line) => {
+              const id = runLineId(line.multipv)
+              // The preview's ply counts for this row only where the preview is on this
+              // row; on any other it stands nowhere, and the tokens say so by staying
+              // plain.
+              const at = previewLine === id ? (previewPly ?? null) : null
+              return (
+                <EngineRow
+                  key={`${line.multipv}-${line.firstUci ?? 'x'}`}
+                  line={line}
+                  ply={ply}
+                  id={id}
+                  previewPly={at}
+                  scrub={prefs.scrub}
+                  onHoverMove={onHoverMove}
+                  onHoverLine={onHoverLine}
+                  onHovered={(row, over) =>
+                    setHovered((current) => (over ? row : current === row ? null : current))
+                  }
+                  onPlayLine={onPlayLine}
+                />
+              )
+            })}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+
+  const peekPopover = peek ? (
+    // `pointer-events-none`, so walking along the tokens never lands on the popover and
+    // takes the hover — the row's own state has to survive it.
+    <div className="pointer-events-none absolute right-3 top-full z-20 mt-1 flex flex-col items-center gap-1 rounded-md border border-edge bg-elevated p-1.5 shadow-lg">
+      <MiniBoard
+        fen={peek}
+        orientation={orientation}
+        size="7.5rem"
+        label={t`Peek at the line`}
+      />
+      {peekLabel ? (
+        <span className="font-mono text-meta text-dim">{peekLabel}</span>
+      ) : null}
+    </div>
+  ) : null
+
+  if (paneLayout) {
+    const maiaFirst = paneLayout.order[0] === 'maia'
+    const maiaStyle =
+      paneLayout.ratio !== null ? { flexBasis: `${paneLayout.ratio * 100}%` } : undefined
+    const maiaSlot = (
+      <PaneSlot
+        key="maia"
+        id="maia"
+        label={t`Maia`}
+        onNodeRef={(node) => {
+          maiaSectionRef.current = node
+        }}
+        style={comparing ? undefined : maiaStyle}
+        className={cn(
+          'flex min-h-0 flex-col overflow-hidden',
+          comparing
+            ? 'min-w-0 flex-1'
+            : paneLayout.ratio !== null
+              ? 'min-w-[8.25rem] flex-none'
+              : 'min-w-[8.25rem] flex-[0_0_22%]',
+        )}
+      >
+        {maiaContent}
+      </PaneSlot>
+    )
+    const engineSlot = (
+      <PaneSlot
+        key="stockfish"
+        id="stockfish"
+        label={t`Engine`}
+        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+      >
+        {engineContent}
+      </PaneSlot>
+    )
+
+    return (
+      <div
+        ref={bandRef}
+        className={cn(
+          'relative flex min-h-0 min-w-0 flex-none bg-surface',
+          paneLayout.customHeight ? 'h-full' : 'max-h-[18rem]',
+          className,
+        )}
+        data-testid="maia-panel"
+      >
+        {comparing ? (
+          maiaSlot
+        ) : (
+          <>
+            {maiaFirst ? maiaSlot : engineSlot}
+            <PaneSplitter
+              orientation="vertical"
+              label={t`Maia and engine width`}
+              onResizeStart={() =>
+                paneLayout.onResizeStart(
+                  maiaSectionRef.current?.getBoundingClientRect().width ?? 0,
+                  bandRef.current?.getBoundingClientRect().width ?? 0,
+                )
+              }
+              onResize={(deltaPx) => paneLayout.onResize(maiaFirst ? deltaPx : -deltaPx)}
+              onResizeEnd={paneLayout.onResizeEnd}
+              onReset={paneLayout.onReset}
+            />
+            {maiaFirst ? engineSlot : maiaSlot}
+          </>
+        )}
+        {peekPopover}
+      </div>
+    )
+  }
+
   return (
     <div
       className={cn(
         // TWO PANES DIVIDED BY A RULE, on the workspace's own canvas.
-        //
-        // They used to be two rounded cards floating on the column's ground with a gap
-        // between them, which was the right answer while every panel on the screen was a
-        // card. It is the wrong answer now: the screen is a matrix of panes bounded by
-        // rules, and two cards floating inside one cell of it are the only things left that
-        // do not belong to the grid. So the gap becomes a rule and the cards lose their
-        // borders — the band's own bottom rule is `GamePage`'s.
-        //
-        // Under a quarter to Maia, the rest to the engine: Maia is single moves and a
-        // number, the engine is whole variations, and an even split left the one half-empty
-        // while the other wrapped. Maia's share has a floor — "Maia 1500 ⇅" on the strip, and
-        // a SAN, a percentage and a delta chip in a row, are about 8.25rem (it was 9rem while
-        // a compare toggle shared the strip) — so in a narrow column the engine's lines wrap
-        // a row sooner rather than Maia's becoming ellipses. Below `md` a quarter of a phone is
-        // 90 pixels, so the split is dropped and the two panes stack, Maia first, which is
-        // the order they are read in on a desktop.
-        //
-        // No fixed height: the panes size to their content, and the grid stretches them to
-        // the taller of the two so they still read as one band. The cap is a ceiling, not a
-        // height — a five-line multi-PV with wrapping variations must not eat the move
-        // table's room, and the pane that hits it scrolls. It comes off where the panes are
-        // stacked, or it would be showing half of each.
-        //
-        // `relative` is for the peek board, which hangs off the bottom edge.
         'relative grid max-h-[18rem] min-w-0 flex-none bg-surface max-md:max-h-none',
         comparing
           ? 'grid-cols-1'
@@ -365,243 +665,9 @@ export function MaiaPanel({
       )}
       data-testid="maia-panel"
     >
-      {/*
-        Each pane is a chrome title strip over a scrolling body, rather than one padded box
-        with its heading as the first line inside it. The strip is the same 35 design pixels
-        as the move table's and the notes track's tab rows directly below, so the four
-        headings across the workspace sit on one line — which is what makes the panes read
-        as one instrument rather than as four boxes that happen to be adjacent.
-      */}
-      <section className="flex min-w-0 flex-col overflow-hidden">
-        {/* A container, because this column is usually at its floor: there the "live" word
-            leaves and the pulsing dot inside the level picker says it instead, so the picker
-            is never the thing pushed off. */}
-        <div className="bb-pane-title @container flex-nowrap gap-1 px-1.5">
-          {/*
-            The visible label is the level itself, as a strip picker: the header has room
-            for one reading of who this column speaks for, and "Maia 1700" is that reading
-            whether or not it can be changed. Comparing every level is one more value of
-            the same choice ("All levels, side by side"), not an unlabelled toggle beside it.
-          */}
-          <LevelLabel
-            rating={rating}
-            levels={levels}
-            onSelectLevel={onSelectLevel}
-            // The setting, not whether a grid is drawn: with compare on and one level here the
-            // picker still says so, so the reader can see how to get back out of it.
-            compare={showHuman && compare}
-            onCompareChange={canCompare ? onCompareChange : undefined}
-            pulse={showHuman && !!live?.pending}
-          />
-          <div className="flex-1" />
-          {showHuman && live ? <LivePill pending={live.pending} /> : null}
-        </div>
-
-        <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto px-[0.4375rem] py-1.5">
-          {/* Switched off, the column holds its place and says nothing at all. */}
-          {!showHuman ? null : comparing ? (
-            <CompareGrid columns={comparison} onHoverMove={onHoverMove} onPlayLine={onPlayLine} />
-          ) : human.length === 0 ? (
-            <p className="px-1 py-1 text-data text-dim">
-              {live?.pending ? <Trans>Reading this position…</Trans> : '–'}
-            </p>
-          ) : (
-            // Tight rather than spaced: each row's own background is a measurement, and
-            // measurements you compare by eye belong on one stack with nothing between them.
-            <div className="flex flex-col gap-0.5">
-              {human.map((move) => (
-                <HumanRow
-                  key={move.uci}
-                  move={move}
-                  onHoverMove={onHoverMove}
-                  onPlay={onPlayLine ? () => onPlayLine([move.uci], 0) : undefined}
-                />
-              ))}
-            </div>
-          )}
-
-          {showHuman && live && rollout.length > 0 ? (
-            <Rollout rollout={rollout} ply={ply} onPlayLine={onPlayLine} />
-          ) : null}
-        </div>
-      </section>
-
-      {comparing ? null : (
-        // The wider pane, and the one thing in this column that genuinely wants width: its
-        // variations wrap rather than truncate, which is what the three quarters buy. The
-        // rule down its left edge is the division between the human column and the engine's;
-        // it comes off where the two stack, since a vertical rule between stacked panes
-        // divides nothing.
-        <section
-          ref={linesRef}
-          data-testid="maia-engine-lines"
-          className="flex min-w-0 flex-col overflow-hidden border-l border-edge-strong max-md:border-t max-md:border-l-0"
-        >
-          {/* A container, so the readouts on the strip can give way by the strip's own
-              width rather than the window's: this pane is narrow at widths where the screen
-              is not, and it is the switch at the end that must survive (`LiveSearchMeta`). */}
-          {/* The strip's order is the grammar's: tabs │ facts … │ tools (spec §3.3). The
-              facts say what the pane is showing; the tools after the rule act on it. */}
-          <div className="bb-pane-title @container gap-1 pr-2">
-            {search ? (
-              <>
-                <EnginePaneTabs search={search} hasRun={!!run} />
-                <span aria-hidden className={cn(STRIP_RULE, 'mx-1')} />
-              </>
-            ) : null}
-            {onLive && search ? (
-              // The name it draws is the engine picker, the way the Maia level is its own.
-              <LiveSearchStatus stream={search.stream} dot={false} pick />
-            ) : run && !run.engine ? null : (
-              // A fact about the pane, not a heading competing with the tabs: the run's
-              // engine in body, "No engine run" in the quieter soft. A run that names no
-              // engine says nothing here rather than "No engine run" over its own lines.
-              <span
-                className={cn(
-                  'min-w-0 shrink truncate text-label',
-                  run ? 'text-body' : 'text-soft',
-                )}
-              >
-                {run?.engine ?? t`No engine run`}
-              </span>
-            )}
-            {/* The run's MPV, a flat readout: a fact of the run that cannot be changed here.
-                It leaves a strip under 20rem (the pane at 1280), after the Arrows word, so
-                the Analyse button at the end is never the thing pushed off. */}
-            {!onLive && run?.multipv ? (
-              <Readout num className="ml-1 flex-none @max-[20rem]:hidden">
-                MPV {run.multipv}
-              </Readout>
-            ) : null}
-            {/* The analysis board's own purple, the colour the score chip under the board
-                takes while it is reading the same line: these rows are the tail of a line
-                the run drew, not a new opinion about the position in front of you. A
-                readout, so a borderless tint. */}
-            {alongLine && !onLive ? (
-              <span
-                data-testid="maia-engine-along-line"
-                title={t`The rest of the line this run gave, from where the board now stands`}
-                className="flex-none rounded-sm bg-brilliant/10 px-[0.3125rem] py-px text-meta text-brilliant"
-              >
-                <Trans>along its line</Trans>
-              </span>
-            ) : null}
-            {/* The spacer and the readouts are one element, and the only one on the strip
-                that yields: it takes what is left and clips its own contents, so when the
-                pane runs out of width the numbers go and the tools after them stay where a
-                hand expects them. */}
-            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 overflow-hidden">
-              {onLive && search ? (
-                <LiveSearchMeta stream={search.stream} />
-              ) : (
-                <>
-                  {/* The limit the run stopped each move at, whichever of the three it was:
-                      a run from the Analyse dialog carries one, an import pass nodes. */}
-                  {run?.depth ? <Readout num className="flex-none">d{run.depth}</Readout> : null}
-                  {run?.seconds ? (
-                    <Readout num className="flex-none">
-                      <Trans>{run.seconds}s a move</Trans>
-                    </Readout>
-                  ) : null}
-                  {nodes !== '—' ? (
-                    <Readout num className="flex-none @max-[30rem]:hidden">
-                      <Trans>{nodes} nodes</Trans>
-                    </Readout>
-                  ) : null}
-                </>
-              )}
-            </div>
-            {(onLive && search) || onHoverLine || (analyse && !onLive) ? (
-              <span aria-hidden className={cn(STRIP_RULE, 'mx-1')} />
-            ) : null}
-            {/* The search's line count, on Live: a picker, since it can be changed. */}
-            {onLive && search ? <LiveLinesChip stream={search.stream} /> : null}
-            {/*
-              What hovering a line does. The gear that held the rest of those settings is
-              under the board (`components/board/BoardSettings`), where a reader actually
-              meets it; this stays because it belongs to the rows right below it.
-            */}
-            {onHoverLine ? <LinePreviewRowChip compact={onLive || 'narrow'} /> : null}
-            {/*
-              The stored run's verb, on the Run tab only: on Live the readouts beside it are
-              the search's, and a button there would seem to act on them.
-            */}
-            {analyse && !onLive ? <AnalyseButton {...analyse} variant="strip" /> : null}
-          </div>
-
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-[0.4375rem] py-1.5">
-          {onLive && search ? (
-            <>
-              <LiveSearchLines
-                stream={search.stream}
-                fen={fen ?? null}
-                ply={numberedPly}
-                orientation={orientation}
-                onHoverMove={onHoverMove}
-                onHoverLine={onHoverLine}
-                // The wheel is this section's: its listener above covers the live rows as
-                // well as the run's, and a second one on the rows would step twice.
-                onStepPreview={undefined}
-                onPlayLine={onPlayLine}
-                previewLine={previewLine}
-                previewPly={previewPly}
-                peek={false}
-                onHovered={(row, over) =>
-                  setHovered((current) => (over ? row : current === row ? null : current))
-                }
-                // The Live tab starts the search; this is the way back in once it stopped.
-                onStart={() => search.stream.setEnabled(true)}
-              />
-            </>
-          ) : /* Switched off, the column holds its place and says nothing at all — the same
-              rule the human column beside it follows. */
-          !showEngine ? null : engine.length === 0 ? (
-            <p className="px-1 py-1 text-data text-dim">–</p>
-          ) : (
-            <div className="flex flex-col gap-0.5">
-              {engine.map((line) => {
-                const id = runLineId(line.multipv)
-                // The preview's ply counts for this row only where the preview is on this
-                // row; on any other it stands nowhere, and the tokens say so by staying
-                // plain.
-                const at = previewLine === id ? (previewPly ?? null) : null
-                return (
-                  <EngineRow
-                    key={`${line.multipv}-${line.firstUci ?? 'x'}`}
-                    line={line}
-                    ply={ply}
-                    id={id}
-                    previewPly={at}
-                    scrub={prefs.scrub}
-                    onHoverMove={onHoverMove}
-                    onHoverLine={onHoverLine}
-                    onHovered={(row, over) =>
-                      setHovered((current) => (over ? row : current === row ? null : current))
-                    }
-                    onPlayLine={onPlayLine}
-                  />
-                )
-              })}
-            </div>
-          )}
-          </div>
-        </section>
-      )}
-      {peek ? (
-        // `pointer-events-none`, so walking along the tokens never lands on the popover and
-        // takes the hover — the row's own state has to survive it.
-        <div className="pointer-events-none absolute right-3 top-full z-20 mt-1 flex flex-col items-center gap-1 rounded-md border border-edge bg-elevated p-1.5 shadow-lg">
-          <MiniBoard
-            fen={peek}
-            orientation={orientation}
-            size="7.5rem"
-            label={t`Peek at the line`}
-          />
-          {peekLabel ? (
-            <span className="font-mono text-meta text-dim">{peekLabel}</span>
-          ) : null}
-        </div>
-      ) : null}
+      {maiaContent}
+      {comparing ? null : engineContent}
+      {peekPopover}
     </div>
   )
 }

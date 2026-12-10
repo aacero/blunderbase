@@ -22,11 +22,16 @@ vorigen und nächsten markierten Zug. Eine Schaltfläche, die nirgends hinführt
 Anfang), verliert ihre Fläche und sagt dir, warum, wenn du auf sie zeigst. Was eine Partie
 selten braucht, etwa der Weg zurück zum Explorer, liegt hinter dem **⋯**.
 
-Die Linie zwischen dem Brett und der Spalte rechts davon lässt sich ziehen; zeigst du auf
-sie, wird ihr Griff blau. Erreichst du sie mit Tab, verschieben die Pfeiltasten sie ein
-Stück, und ein Doppelklick setzt sie auf den Anfang zurück. Die Breite merkt sich dieser
-Browser. Brett und Zugspalte behalten jeweils eine Mindestbreite, keins von beiden lässt
-sich also wegdrücken.
+Jede Trennlinie zwischen Bereichen lässt sich zum Verändern der Größe ziehen – zwischen
+Brett und Arbeitsbereich, zwischen Maia und Engine, zwischen Zügen und Notizen sowie über
+oder unter dem Engine-Band und dem Bewertungsverlauf. Zeigst du auf eine Linie, wird ihr
+Griff blau; mit Tab erreichst du sie, die Pfeiltasten verschieben sie ein Stück, und ein
+Doppelklick setzt sie auf den Anfang zurück. Außerdem trägt jede Titelleiste einen Ziehgriff (`⋮⋮`), um den Arbeitsbereich umzubauen –
+lass einen Bereich über dem oberen oder unteren Drittel eines anderen (auch des Bretts) los,
+um ihn darüber oder darunter anzudocken, oder in der Mitte, um die Plätze zu tauschen.
+Größen und Reihenfolge merkt sich dieser Browser getrennt für das breite und das schmale
+Layout, und über **Bereichs-Layout zurücksetzen** neben **Breit / Schmal** in der
+Titelleiste lassen sich alle Bereiche auf einmal wiederherstellen.
 
 Die Titelleiste sagt, woher die Partie kommt und wer sie gespielt hat: zuerst die Liste,
 aus der du sie geöffnet hast – **Partien**, ein gespeicherter Filter wie **Partien ›

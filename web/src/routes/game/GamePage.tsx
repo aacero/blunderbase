@@ -1,10 +1,12 @@
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Swords } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { AnalyseDialog } from '@/components/analysis/AnalyseDialog'
 import { BOARD_SETTINGS_ID } from '@/components/board/BoardSettings'
+import { PaneDragGroup, PaneSlot } from '@/components/layout/DraggablePane'
+import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { LichessConnectCard } from '@/components/lichess/ConnectLichess'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
@@ -34,7 +36,17 @@ import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { useNotation } from '@/lib/chess/notationPrefs'
 import { useLibraryPlace } from '@/lib/libraryPlace'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
+import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
+import {
+  notifyPaneLayoutChange,
+  useOnPaneLayoutReset,
+  usePaneColumns,
+  usePaneOrder,
+  usePaneRatio,
+  usePaneSize,
+  type DropZone,
+} from '@/lib/ui/paneLayout'
 import { WAY_BACK } from '@/lib/ui/wayBack'
 import { cn } from '@/lib/utils'
 import { advanceTrail, useGameTrail, useLibraryOrigin } from '@/routes/games/gameTrail'
@@ -217,6 +229,38 @@ function writeMovesWidth(width: number | null): void {
   } catch {
     // Quota or a private window: the width still holds for this session.
   }
+  notifyPaneLayoutChange()
+}
+
+type GameBlock = 'board' | 'engine' | 'moves-notes' | 'eval'
+type GameMidPane = 'moves' | 'notes'
+type GameEnginePane = 'maia' | 'stockfish'
+
+const DEFAULT_WIDE_COLUMNS: readonly (readonly GameBlock[])[] = [
+  ['board'],
+  ['engine', 'moves-notes', 'eval'],
+]
+const DEFAULT_NARROW_COLUMNS: readonly (readonly GameBlock[])[] = [
+  ['board', 'engine', 'moves-notes', 'eval'],
+]
+const DEFAULT_MID_ORDER: readonly GameMidPane[] = ['moves', 'notes']
+const DEFAULT_ENGINE_ORDER: readonly GameEnginePane[] = ['maia', 'stockfish']
+
+function blockForPane(paneId: string): GameBlock | null {
+  if (paneId === 'board') return 'board'
+  if (paneId === 'maia' || paneId === 'stockfish') return 'engine'
+  if (paneId === 'moves' || paneId === 'notes') return 'moves-notes'
+  if (paneId === 'eval') return 'eval'
+  return null
+}
+
+function isHorizontalSiblingPair(a: string, b: string): boolean {
+  return (
+    (a === 'maia' && b === 'stockfish') ||
+    (a === 'stockfish' && b === 'maia') ||
+    (a === 'moves' && b === 'notes') ||
+    (a === 'notes' && b === 'moves')
+  )
 }
 
 /**
@@ -497,6 +541,101 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     setMovesWidth(null)
     writeMovesWidth(null)
   }, [])
+
+  // Clear custom width when the global "Reset pane layout" button is pressed.
+  useOnPaneLayoutReset(() => {
+    widthRef.current = null
+    setMovesWidth(null)
+  })
+
+  // --- portrait mode, inner splitters and multi-column draggable panes ------
+  const layoutMode = useLayoutMode()
+  const narrow = layoutMode === 'narrow'
+  const wideCols = usePaneColumns<GameBlock>(
+    'blunderbase.pane.game.wide.cols',
+    DEFAULT_WIDE_COLUMNS,
+  )
+  const narrowCols = usePaneColumns<GameBlock>(
+    'blunderbase.pane.game.narrow.cols',
+    DEFAULT_NARROW_COLUMNS,
+  )
+  const midOrder = usePaneOrder<GameMidPane>(
+    `blunderbase.pane.game.mid.${layoutMode}`,
+    DEFAULT_MID_ORDER,
+  )
+  const enginePairOrder = usePaneOrder<GameEnginePane>(
+    `blunderbase.pane.game.enginePair.${layoutMode}`,
+    DEFAULT_ENGINE_ORDER,
+  )
+
+  const leftColRef = useRef<HTMLDivElement | null>(null)
+  const boardSlotRef = useRef<HTMLDivElement | null>(null)
+  const engineBandRef = useRef<HTMLDivElement | null>(null)
+  const evalBandRef = useRef<HTMLDivElement | null>(null)
+  const midRowRef = useRef<HTMLDivElement | null>(null)
+  const movesTrackRef = useRef<HTMLDivElement | null>(null)
+
+  const boardHeightRatio = usePaneRatio({
+    storageKey: `blunderbase.pane.game.${layoutMode}.boardRatio`,
+    min: 0.22,
+    max: 0.72,
+    fallback: 0.48,
+  })
+  const maiaSplit = usePaneRatio({
+    storageKey: `blunderbase.pane.game.${layoutMode}.maiaRatio`,
+    min: 0.15,
+    max: 0.7,
+    fallback: 0.25,
+  })
+  const engineHeight = usePaneSize({
+    storageKey: `blunderbase.pane.game.${layoutMode}.engineHeight`,
+    min: 6,
+    max: 32,
+    fallback: 11,
+  })
+  const evalHeight = usePaneSize({
+    storageKey: `blunderbase.pane.game.${layoutMode}.evalHeight`,
+    min: 7,
+    max: 28,
+    fallback: 12,
+  })
+  const movesTrackWidth = usePaneSize({
+    storageKey: `blunderbase.pane.game.${layoutMode}.movesTrackWidth`,
+    min: 13.5,
+    max: () => {
+      const row = midRowRef.current?.getBoundingClientRect().width ?? 0
+      return row > 0 ? Math.max(13.5, row / rootPx() - 12) : 40
+    },
+    fallback: 18.75,
+  })
+
+  const getDropMode = useCallback(
+    (fromId: string, toId: string): 'swap' | 'dock' =>
+      isHorizontalSiblingPair(fromId, toId) ? 'swap' : 'dock',
+    [],
+  )
+
+  const handlePaneDrop = useCallback(
+    (fromId: string, toId: string, zone: DropZone) => {
+      if (
+        (fromId === 'maia' && toId === 'stockfish') ||
+        (fromId === 'stockfish' && toId === 'maia')
+      ) {
+        enginePairOrder.swap('maia', 'stockfish')
+        return
+      }
+      if ((fromId === 'moves' && toId === 'notes') || (fromId === 'notes' && toId === 'moves')) {
+        midOrder.swap('moves', 'notes')
+        return
+      }
+      const fromBlock = blockForPane(fromId)
+      const toBlock = blockForPane(toId)
+      if (!fromBlock || !toBlock || fromBlock === toBlock) return
+      if (narrow) narrowCols.drop(fromBlock, toBlock, zone)
+      else wideCols.drop(fromBlock, toBlock, zone)
+    },
+    [enginePairOrder, midOrder, narrow, narrowCols, wideCols],
+  )
 
   const detail = readOnly ? referenceDetailValue : analysisRequest.demoDetail ?? library.data
   /**
@@ -1884,12 +2023,22 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
               queuePaused: analysisRequest.queuePaused,
             }
       }
-      // On the desktop the band is the workspace's top row: two panes side by side,
-      // separated by a rule and ruled off from the move table below, spanning both tracks
-      // and taking no margin of its own — a pane is bounded by the rules around it, not by
-      // a gap. On the phone it is one of a stack of cards, and `MobileGameView`'s pane
-      // already spaces those.
-      className={mobile ? undefined : 'col-span-2 border-b border-edge-strong'}
+      paneLayout={
+        mobile
+          ? undefined
+          : {
+              order: enginePairOrder.order,
+              ratio: maiaSplit.ratio,
+              onResizeStart: maiaSplit.startDrag,
+              onResize: maiaSplit.onDrag,
+              onResizeEnd: maiaSplit.endDrag,
+              onReset: maiaSplit.reset,
+              customHeight: engineHeight.size !== null,
+            }
+      }
+      // On the desktop the band is one row of the workspace stack; splitters beside it draw
+      // the boundary rules between bands.
+      className={mobile ? undefined : 'w-full'}
     />
   )
 
@@ -1922,9 +2071,17 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       onToggleReveal={revealPractice}
       onRetry={practice.retry}
       onStop={stopPractice}
-      className={mobile ? 'rounded-md border border-edge' : 'col-span-2 border-b border-edge-strong'}
+      className={mobile ? 'rounded-md border border-edge' : 'flex-none border-b border-edge-strong'}
     />
   ) : null
+
+  // Compute visible columns now so `BoardPanel` knows whether it shares its column with
+  // another pane (and therefore sizes to its own pane height `100cqh` instead of `100dvh`).
+  const activeColumns = (narrow ? narrowCols.columns : wideCols.columns).map((col) =>
+    col.filter((block) => !quiet || block === 'board' || block === 'moves-notes'),
+  )
+  const boardColumnBlocks = activeColumns.find((col) => col.includes('board')) ?? ['board']
+  const boardSharesColumn = narrow || boardColumnBlocks.length > 1
 
   const board = (
     <BoardPanel
@@ -1997,6 +2154,8 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       // The phone has no player rows to hang the toggles and the readouts on, so there they
       // stay in the control row, where they have always been.
       toolsInRow={mobile}
+      layoutMode={mobile ? 'wide' : layoutMode}
+      constrainToPane={!mobile && boardSharesColumn}
       // A note hangs off a game row, so there is nothing to write one against until the
       // model game has been added to the library.
       onNote={readOnly ? undefined : focusComposer}
@@ -2100,7 +2259,9 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       className={
         mobile
           ? 'h-[10rem]'
-          : 'col-span-2 h-[11.5rem] border-t border-edge-strong xl:h-[12.75rem]'
+          : evalHeight.size !== null
+            ? 'h-full'
+            : 'h-[11.5rem] xl:h-[12.75rem]'
       }
       // A drag along the curve walks the game. Only here: see `EvalGraph`'s own note.
       scrub={mobile}
@@ -2239,7 +2400,7 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
   const movesCell = (
     <div
       data-testid="moves-cell"
-      className={cn(DOCK, 'flex min-h-0 min-w-0 flex-col border-r border-edge-strong')}
+      className={cn(DOCK, 'flex min-h-0 min-w-0 flex-1 flex-col')}
     >
       {moveList}
       <ComposerSlot composer={readOnly ? referenceComposer : composer} />
@@ -2355,6 +2516,283 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
     )
   }
 
+  const movesFirst = midOrder.order[0] === 'moves'
+
+  const movesSlot = (
+    <PaneSlot
+      key="moves"
+      id="moves"
+      label={t`Moves`}
+      onNodeRef={(node) => {
+        movesTrackRef.current = node
+      }}
+      style={movesTrackWidth.size !== null ? { flexBasis: `${movesTrackWidth.size}rem` } : undefined}
+      className={cn(
+        'flex min-h-0 min-w-[13.5rem] flex-none flex-col',
+        movesTrackWidth.size === null &&
+          'basis-[15.625rem] min-[90rem]:basis-[18.75rem] min-[100rem]:basis-[21.25rem]',
+      )}
+    >
+      {movesCell}
+    </PaneSlot>
+  )
+
+  const notesSlot = (
+    <PaneSlot
+      key="notes"
+      id="notes"
+      label={readOnly ? t`Book` : t`Notes & Book`}
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+    >
+      {notesTrack}
+    </PaneSlot>
+  )
+
+  const renderBlock = (block: GameBlock, colBlocks: readonly GameBlock[]) => {
+    if (block === 'board') {
+      const shares = narrow || colBlocks.length > 1
+      const hasBothFlex = colBlocks.includes('moves-notes')
+      return (
+        <PaneSlot
+          key="board"
+          id="board"
+          label={t`Board`}
+          onNodeRef={(node) => {
+            boardSlotRef.current = node
+          }}
+          style={
+            shares
+              ? {
+                  ...(hasBothFlex
+                    ? { flexBasis: `${(boardHeightRatio.ratio ?? 0.48) * 100}%` }
+                    : undefined),
+                  containerType: 'size',
+                }
+              : undefined
+          }
+          className={cn(
+            'flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface px-3.5 py-2.5',
+            shares
+              ? hasBothFlex
+                ? 'min-h-[14rem] flex-none justify-center'
+                : 'min-h-[14rem] flex-1 justify-center'
+              : 'flex-1',
+          )}
+        >
+          {board}
+        </PaneSlot>
+      )
+    }
+    if (block === 'engine') {
+      if (!maiaPanel) return null
+      return (
+        <div
+          key="engine"
+          ref={engineBandRef}
+          style={engineHeight.size !== null ? { height: `${engineHeight.size}rem` } : undefined}
+          className="flex min-h-0 flex-none flex-col"
+        >
+          {maiaPanel}
+        </div>
+      )
+    }
+    if (block === 'eval') {
+      if (!evalGraph) return null
+      return (
+        <PaneSlot
+          key="eval"
+          id="eval"
+          label={t`Evaluation`}
+          onNodeRef={(node) => {
+            evalBandRef.current = node
+          }}
+          style={evalHeight.size !== null ? { height: `${evalHeight.size}rem` } : undefined}
+          className="flex min-h-0 flex-none flex-col"
+        >
+          {evalGraph}
+        </PaneSlot>
+      )
+    }
+    return (
+      <div
+        key="moves-notes"
+        ref={midRowRef}
+        className={cn('flex min-h-0 flex-1', (narrow || colBlocks.includes('board')) && 'min-h-[12rem]')}
+      >
+        {movesFirst ? movesSlot : notesSlot}
+        <PaneSplitter
+          orientation="vertical"
+          label={t`Moves and notes width`}
+          onResizeStart={() =>
+            movesTrackWidth.startDrag(movesTrackRef.current?.getBoundingClientRect().width)
+          }
+          onResize={(deltaPx) => movesTrackWidth.onDrag(movesFirst ? deltaPx : -deltaPx)}
+          onResizeEnd={movesTrackWidth.endDrag}
+          onReset={movesTrackWidth.reset}
+        />
+        {movesFirst ? notesSlot : movesSlot}
+      </div>
+    )
+  }
+
+  const renderVerticalSplitter = (
+    above: GameBlock,
+    below: GameBlock,
+    measureCol: () => number,
+  ) => {
+    if (above === 'engine' || below === 'engine') {
+      const sign = above === 'engine' ? 1 : -1
+      return (
+        <PaneSplitter
+          orientation="horizontal"
+          label={t`Engine pane height`}
+          onResizeStart={() =>
+            engineHeight.startDrag(engineBandRef.current?.getBoundingClientRect().height)
+          }
+          onResize={(deltaPx) => engineHeight.onDrag(sign * deltaPx)}
+          onResizeEnd={engineHeight.endDrag}
+          onReset={engineHeight.reset}
+        />
+      )
+    }
+    if (above === 'eval' || below === 'eval') {
+      const sign = above === 'eval' ? 1 : -1
+      return (
+        <PaneSplitter
+          orientation="horizontal"
+          label={t`Evaluation graph height`}
+          onResizeStart={() =>
+            evalHeight.startDrag(evalBandRef.current?.getBoundingClientRect().height)
+          }
+          onResize={(deltaPx) => evalHeight.onDrag(sign * deltaPx)}
+          onResizeEnd={evalHeight.endDrag}
+          onReset={evalHeight.reset}
+        />
+      )
+    }
+    const sign = above === 'board' ? 1 : -1
+    return (
+      <PaneSplitter
+        orientation="horizontal"
+        label={t`Board pane height`}
+        onResizeStart={() =>
+          boardHeightRatio.startDrag(
+            boardSlotRef.current?.getBoundingClientRect().height ?? 0,
+            measureCol(),
+          )
+        }
+        onResize={(deltaPx) => boardHeightRatio.onDrag(sign * deltaPx)}
+        onResizeEnd={boardHeightRatio.endDrag}
+        onReset={boardHeightRatio.reset}
+      />
+    )
+  }
+
+  if (narrow) {
+    const blocks = activeColumns[0] ?? []
+    const boardIdx = blocks.indexOf('board')
+    const hasSingleBoardThenPanes =
+      boardIdx === 0 && blocks.length > 1 && blocks.includes('moves-notes')
+    const restBlocks = hasSingleBoardThenPanes ? blocks.slice(1) : []
+    return (
+      <PlyOffsetContext value={line.offset}>
+        {chrome}
+        {analysisRequest.setupDialog}
+        {analyseDialog}
+        {practiceDialog}
+        {studioMenu.dialog}
+        {header}
+
+        <PaneDragGroup getDropMode={getDropMode} onDrop={handlePaneDrop}>
+          <div
+            ref={columnsRef}
+            data-layout-mode={layoutMode}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden"
+          >
+            {hasSingleBoardThenPanes ? (
+              <>
+                <div
+                  data-testid="board-column"
+                  ref={boardSlotRef}
+                  style={{
+                    flexBasis: `${(boardHeightRatio.ratio ?? 0.48) * 100}%`,
+                    containerType: 'size',
+                  }}
+                  className="flex min-h-[14rem] min-w-0 flex-none flex-col overflow-hidden bg-surface"
+                >
+                  <PaneSlot
+                    id="board"
+                    label={t`Board`}
+                    className="flex min-h-0 flex-1 flex-col justify-center overflow-hidden px-3.5 py-2.5"
+                  >
+                    {board}
+                  </PaneSlot>
+                </div>
+                <PaneSplitter
+                  orientation="horizontal"
+                  label={t`Board pane height`}
+                  onResizeStart={() =>
+                    boardHeightRatio.startDrag(
+                      boardSlotRef.current?.getBoundingClientRect().height ?? 0,
+                      columnsRef.current?.getBoundingClientRect().height ?? 0,
+                    )
+                  }
+                  onResize={(deltaPx) => boardHeightRatio.onDrag(deltaPx)}
+                  onResizeEnd={boardHeightRatio.endDrag}
+                  onReset={boardHeightRatio.reset}
+                />
+                <div
+                  ref={rightRef}
+                  data-testid="moves-column"
+                  className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-surface"
+                >
+                  {practiceBar}
+                  {restBlocks.map((block, index) => (
+                    <Fragment key={block}>
+                      {renderBlock(block, restBlocks)}
+                      {index < restBlocks.length - 1
+                        ? renderVerticalSplitter(
+                            block,
+                            restBlocks[index + 1]!,
+                            () => rightRef.current?.getBoundingClientRect().height ?? 0,
+                          )
+                        : null}
+                    </Fragment>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <div
+                ref={rightRef}
+                data-testid="moves-column"
+                className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-surface"
+              >
+                {practiceBar}
+                {blocks.map((block, index) => (
+                  <Fragment key={block}>
+                    {renderBlock(block, blocks)}
+                    {index < blocks.length - 1
+                      ? renderVerticalSplitter(
+                          block,
+                          blocks[index + 1]!,
+                          () => columnsRef.current?.getBoundingClientRect().height ?? 0,
+                        )
+                      : null}
+                  </Fragment>
+                ))}
+              </div>
+            )}
+          </div>
+        </PaneDragGroup>
+      </PlyOffsetContext>
+    )
+  }
+
+  const leftBlocks = activeColumns[0] ?? ['board']
+  const rightBlocks = activeColumns[1] ?? ['moves-notes']
+  const classicBoardOnly = leftBlocks.length === 1 && leftBlocks[0] === 'board'
+  const showTwoColumns = leftBlocks.length > 0 && rightBlocks.length > 0
+
   return (
     <PlyOffsetContext value={line.offset}>
       {chrome}
@@ -2362,149 +2800,89 @@ export function GameStudio({ game: from }: { game: StudioGame }) {
       {analyseDialog}
       {practiceDialog}
       {studioMenu.dialog}
-
-      {/*
-        The screen's own heading, across the whole workspace: what the game is, and what has
-        been done to it. Everything under it is the pane matrix, and the rule this bar draws
-        is that matrix's top edge.
-      */}
       {header}
 
-      <div ref={columnsRef} className="flex min-h-0 flex-1">
-        {/*
-          The board flush LEFT, as big as the height budget allows, and everything else in
-          one column to the right of it. That is the whole arrangement, and it is the owner's
-          own instruction: a centred board was proposed twice and rejected twice.
-
-          Which column takes the spare width is what the split is for. The right column holds
-          things that are *read* — a move table, a book table, a note, an engine line — and
-          each of them has a width past which the extra room is whitespace, so it is the
-          column that is sized (`grow-0`, a basis per band). Everything left over is the
-          board's (`flex-1`), which is the one element on the page worth more the larger it
-          is. Growing sideways is not free: the board is square, so width is height, and past
-          a point it would push the transport row out of the viewport — which is why
-          `BoardPanel` caps itself against `100dvh`.
-
-          Between the two floors the boundary is the reader's: the hairline is a
-          `ColumnSplitter` and what it drags is `movesWidth`, held here in `rem` and
-          remembered under `blunderbase.gameMovesWidth`. The splitter reports pointer travel
-          and nothing else, so the direction is decided in `resize`: rightwards is a narrower
-          right column and a bigger board. Every drag is clamped against the row's measured
-          width and this band's floors (`BANDS`), and the `min-w` classes hold the same
-          floors in CSS for a width no drag produced. The splitter carries a grip at its
-          middle and a title, because a hairline nobody is told about is a resize nobody
-          finds.
-
-          Below `xl` the board column has no floor of its own: the sidebar is still 200
-          design pixels there and the right column cannot go under a move row plus a book
-          row, so a board floor at 1024 would buy a horizontal scrollbar rather than a
-          bigger board. The board yields instead, and the two tracks survive — which is the
-          trade the design asks for (see the mockup's own note at its 768 band).
-        */}
+      <PaneDragGroup getDropMode={getDropMode} onDrop={handlePaneDrop}>
         <div
-          data-testid="board-column"
-          // `min-h-0` and `overflow-hidden`: the row is exactly the viewport's height and
-          // the board in it is sized by its width, so a column that is allowed to grow past
-          // its box grows silently *below the fold* — which is where the transport row would
-          // end up. Clipped, an overrun is visible.
-          //
-          // Untouched, this column is exactly as wide as the board it holds — the panel's
-          // own `calc(100dvh - 12.625rem)` plus the `px-5` on either side — and the right
-          // column takes everything else. That is what puts the splitter against the board's
-          // edge instead of at the end of a column padded out with slack the board declined
-          // to use, and it means every pixel the board does not want goes to the moves and
-          // the notes rather than to nothing. Drag the splitter once and the two swap roles:
-          // the right column takes the width the reader chose and this one flexes again, so
-          // an explicit choice still beats the default.
-          className={cn(
-            'flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface px-3.5 py-2.5',
-            movesWidth === null
-              // `shrink grow-0` rather than `flex-none`: the width is what the board *wants*
-              // — the height budget expressed sideways — and on a window that is tall for
-              // how wide it is that is more than the row has, once the moves column's own
-              // floor is taken off. `flex-none` refused to give any of it back and the notes
-              // track was simply cut off the right edge; shrinking, the board yields exactly
-              // as it does once the splitter has been dragged.
-              //
-              // The same floors either way, and for the same reason: a board column narrower
-              // than its own transport row clips the transport row, which is the one thing in
-              // this column that is not allowed to be smaller than it is. Under the floor the
-              // window scrolls sideways instead — the trade the design already makes at 1280.
-              ? 'w-[calc(100dvh-9.5625rem)] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
-              : 'flex-1 min-w-[24.5rem] xl:min-w-[26.25rem]',
-          )}
+          ref={columnsRef}
+          data-layout-mode={layoutMode}
+          className="flex min-h-0 flex-1 flex-row overflow-hidden"
         >
-          {board}
+          {leftBlocks.length > 0 ? (
+            <div
+              ref={leftColRef}
+              data-testid="board-column"
+              className={cn(
+                'flex min-h-0 min-w-0 flex-col overflow-hidden bg-surface',
+                !showTwoColumns
+                  ? 'flex-1'
+                  : movesWidth === null
+                    ? classicBoardOnly
+                      ? 'w-[calc(100dvh-9.5625rem)] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
+                      : 'w-[min(50%,calc(100dvh-9.5625rem))] max-w-full min-w-[24.5rem] shrink grow-0 xl:min-w-[26.25rem]'
+                    : 'flex-1 min-w-[24.5rem] xl:min-w-[26.25rem]',
+              )}
+            >
+              {leftBlocks.includes('moves-notes') ? practiceBar : null}
+              {leftBlocks.map((block, index) => (
+                <Fragment key={block}>
+                  {renderBlock(block, leftBlocks)}
+                  {index < leftBlocks.length - 1
+                    ? renderVerticalSplitter(
+                        block,
+                        leftBlocks[index + 1]!,
+                        () => leftColRef.current?.getBoundingClientRect().height ?? 0,
+                      )
+                    : null}
+                </Fragment>
+              ))}
+            </div>
+          ) : null}
+
+          {showTwoColumns ? (
+            <ColumnSplitter
+              label={t`Moves column width`}
+              onResizeStart={startResize}
+              onResize={resize}
+              onResizeEnd={endResize}
+              onReset={resetWidth}
+            />
+          ) : null}
+
+          {rightBlocks.length > 0 ? (
+            <div
+              ref={rightRef}
+              data-testid="moves-column"
+              className={cn(
+                'flex min-h-0 flex-col overflow-hidden bg-surface',
+                !showTwoColumns
+                  ? 'min-w-0 flex-1'
+                  : cn(
+                      'min-w-[26.875rem] min-[90rem]:min-w-[31.75rem] min-[100rem]:min-w-[35.25rem]',
+                      movesWidth === null ? 'flex-1' : 'grow-0',
+                    ),
+              )}
+              style={
+                showTwoColumns && movesWidth !== null ? { flexBasis: `${movesWidth}rem` } : undefined
+              }
+            >
+              {rightBlocks.includes('moves-notes') ? practiceBar : null}
+              {rightBlocks.map((block, index) => (
+                <Fragment key={block}>
+                  {renderBlock(block, rightBlocks)}
+                  {index < rightBlocks.length - 1
+                    ? renderVerticalSplitter(
+                        block,
+                        rightBlocks[index + 1]!,
+                        () => rightRef.current?.getBoundingClientRect().height ?? 0,
+                      )
+                    : null}
+                </Fragment>
+              ))}
+            </div>
+          ) : null}
         </div>
-
-        <ColumnSplitter
-          label={t`Moves column width`}
-          onResizeStart={startResize}
-          onResize={resize}
-          onResizeEnd={endResize}
-          onReset={resetWidth}
-        />
-
-        {/*
-          ONE grid, two tracks, three rows — not a stack of panels each arranging itself.
-          That is what puts the moves/notes rule and the engine band's own gap on the same
-          geometry, and it is why the column reads as a column rather than as three boxes:
-
-            row 1  the engine band, spanning both tracks (Maia 25 % / Stockfish 75 %, two
-                   panes divided by a rule; the live search is a tab of the Stockfish pane)
-            row 2  the move table | the notes track, the one boundary that draws a line
-            row 3  the eval graph, spanning both tracks
-
-          Row 2 is the only `1fr`: it is the row that should take the slack, because the move
-          table is a list and the two panels around it are fixed things. The live search
-          used to be a fourth row, a footer under the graph; it is in the engine band now,
-          behind a Run | Live switch, so one position has one list of lines on this screen.
-
-          The track widths are the design's, converted: 340/300/250 *design* pixels over 16
-          to `rem`, which the 120 % root renders as 408/360/300 physical pixels. A literal
-          `250px` track would be 208 design pixels here and a move row — number, two move
-          cells, two clocks — does not fit in it. The bands themselves are physical pixels,
-          because media queries do not scale with the root.
-
-          The two tracks never fold into one. Stacking the notes under the move table costs
-          the table the height it needs far sooner than a narrow track costs it width.
-        */}
-        <div
-          ref={rightRef}
-          data-testid="moves-column"
-          className={cn(
-            'grid min-h-0 min-w-[26.875rem] grow-0',
-            'grid-cols-[15.625rem_minmax(0,1fr)]',
-            // A practice strip is one more row above the band. With the answers hidden the
-            // band and the graph are gone and the strip stands in the band's place; shown,
-            // it sits over them and the move table is still the row that takes the slack.
-            practiceBar && !quiet
-              ? 'grid-rows-[auto_auto_minmax(0,1fr)_auto]'
-              : 'grid-rows-[auto_minmax(0,1fr)_auto]',
-            // The middle band starts at 1440 rather than at 1280. At exactly 1280 — a very
-            // common laptop — the rail (200), the board column's floor (420) and this
-            // column's 508 come to 1271, which fits; the 1280 band asked for 508 more than
-            // it had and the notes track was clipped off the right edge of a window that
-            // cannot scroll sideways. The bands themselves are unchanged, they just start
-            // one step later. `BANDS` switches at the same widths.
-            'min-[90rem]:min-w-[31.75rem] min-[90rem]:grid-cols-[18.75rem_minmax(0,1fr)]',
-            'min-[100rem]:min-w-[35.25rem] min-[100rem]:grid-cols-[21.25rem_minmax(0,1fr)]',
-            // Untouched, this column takes everything the board column does not: the board
-            // is bounded by the height left after its chrome, and whatever width that leaves
-            // belongs here rather than to empty padding. The `min-w-*` above are the floors
-            // that keep a move row and a notes track legible; below those the board gives
-            // way instead. Dragged, the reader's width wins and the board column flexes.
-            movesWidth === null ? 'flex-1' : 'grow-0',
-          )}
-          style={movesWidth === null ? undefined : { flexBasis: `${movesWidth}rem` }}
-        >
-          {practiceBar}
-          {maiaPanel}
-          {movesCell}
-          {notesTrack}
-          {evalGraph}
-        </div>
-      </div>
+      </PaneDragGroup>
     </PlyOffsetContext>
   )
 }

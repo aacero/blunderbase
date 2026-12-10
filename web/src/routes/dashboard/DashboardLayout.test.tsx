@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { PageChromeProvider } from '@/components/shell/PageChrome'
 import { setEngineHidden } from '@/lib/ui/engineVisibility'
+import { resetLayoutMode, setLayoutMode } from '@/lib/ui/layoutMode'
 import { ChromeActions } from '@/test/chrome'
 
 import { DashboardPage } from './DashboardPage'
@@ -50,7 +51,10 @@ beforeEach(() => {
   }
 })
 
-afterEach(() => setEngineHidden(false))
+afterEach(() => {
+  setEngineHidden(false)
+  resetLayoutMode()
+})
 
 describe('DashboardPage — layout', () => {
   it('leads the main column with the ratings, then the worst moments', () => {
@@ -77,5 +81,21 @@ describe('DashboardPage — layout', () => {
     expect(screen.getByRole('heading', { name: 'Recent games' })).toBeInTheDocument()
     expect(screen.getByText('queue-card')).toBeInTheDocument()
     expect(screen.getByText('trends-card')).toBeInTheDocument()
+  })
+
+  it('switches from side-by-side wide layout with a splitter to stacked narrow layout', () => {
+    const { rerender } = draw()
+    expect(screen.getByRole('separator', { name: 'Activity rail width' })).toBeInTheDocument()
+
+    setLayoutMode('narrow')
+    rerender(
+      <PageChromeProvider>
+        <MemoryRouter>
+          <DashboardPage />
+          <ChromeActions />
+        </MemoryRouter>
+      </PageChromeProvider>,
+    )
+    expect(screen.queryByRole('separator', { name: 'Activity rail width' })).not.toBeInTheDocument()
   })
 })

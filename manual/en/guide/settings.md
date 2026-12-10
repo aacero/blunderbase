@@ -173,6 +173,18 @@ and check afterwards. It is off until you turn it on. Then it stays on until you
 off, on every game and after a reload, and it is a setting of this browser. On a phone the
 switch has no word beside it; an eye in it shows the state.
 
+## Workspace layout
+
+The **Wide / Narrow** control beside **Hide engine** in the title bar, or `⇧L` from
+anywhere, switches multi-pane screens (Game, Explorer, Board, Repertoire, Correspondence
+and Dashboard) between a side-by-side landscape arrangement and a vertically stacked
+portrait layout. The choice is remembered in this browser.
+
+Every pane boundary can be dragged to resize (double-click to reset) and every pane can be
+dragged by its grip handle (`⋮⋮`) to swap or reorder it. Once any pane has been resized or
+moved, a **Reset pane layout** icon appears beside **Wide / Narrow** to return all panes to
+their defaults.
+
 Hidden, the game screen loses the evaluation bar and the score, the `??` badges and the
 tinted rows, the evaluation graph, the engine and Maia panels and the live engine; the
 games list loses its **Worst** and **Flags** columns, and the dashboard loses its
@@ -238,6 +250,7 @@ screen you are on.
 |---|---|
 | `⌘K` | Search games, opponents, openings and notes |
 | `⇧E` | Hide every engine verdict — read the game unaided |
+| `⇧L` | Switch between wide (landscape) and narrow (portrait) layout |
 | `?` | This list |
 | `⌘1` … `⌘6` | Dashboard, Games, Explorer, Notes, Stats, Collections |
 | `⌘⇧I` | Import |

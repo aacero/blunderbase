@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 import { useCommandPalette } from './CommandPalette'
 import { EngineToggle } from './EngineToggle'
 import { LatestGame } from './LatestGame'
+import { LayoutToggle } from './LayoutToggle'
 import { LiveSearchReadout } from './LiveSearchReadout'
 import { usePageChrome, type Crumb, type PageBack } from './PageChrome'
 import { QueueIndicator } from './QueueIndicator'
@@ -196,6 +197,7 @@ export function TopBar({ onOpenNav }: { onOpenNav: () => void }) {
       <LatestGame />
       <QueueIndicator />
       <EngineToggle compact={mobile} />
+      <LayoutToggle />
       <Button
         variant="ghost"
         size="icon-sm"

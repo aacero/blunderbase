@@ -20,10 +20,14 @@ next flagged move. A button that has nowhere to go (⏮ at the start) loses its 
 why when you point at it. What this game rarely needs, such as the way back to the
 explorer, is behind the **⋯**.
 
-The line between the board and the column on its right can be dragged; its grip turns blue
-when you point at it. Reached with Tab, the arrow keys nudge it, and a double-click puts it
-back where it started. The width is remembered in this browser. The board and the move
-column each keep a minimum width, so neither can be squeezed out.
+Every boundary between panes can be dragged to resize — between the board and the
+workspace, between Maia and the engine, between the moves and the notes, and above or below
+the engine band and the evaluation graph. A grip turns blue when you point at it; reached
+with Tab, the arrow keys nudge it, and a double-click puts it back where it started. Each pane's title strip also carries a drag handle (`⋮⋮`) to rearrange the workspace — drop
+onto the top or bottom third of any pane (including the board) to dock above or below it, or
+onto its middle to swap places. Both sizes and order are remembered per layout mode in this
+browser, and the **Reset pane layout** button beside **Wide / Narrow** in the title bar
+restores every pane at once.
 
 The title bar says where the game came from and whose it is: the list you opened it from —
 **Games**, a saved filter such as **Games › Losses as black**, or **Collections › League

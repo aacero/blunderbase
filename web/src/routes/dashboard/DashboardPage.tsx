@@ -29,12 +29,19 @@
  */
 import { Trans, useLingui } from '@lingui/react/macro'
 import { Download } from 'lucide-react'
+import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 
+import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { PageBody } from '@/components/shell/PageHeader'
 import { Button } from '@/components/ui/button'
 import { useEngineHidden } from '@/lib/ui/engineVisibility'
+import { useLayoutMode } from '@/lib/ui/layoutMode'
+import { useIsMobile } from '@/lib/ui/media'
+import { rootPx, usePaneOrder, usePaneSize } from '@/lib/ui/paneLayout'
+import { cn } from '@/lib/utils'
 
 import { QueueCard } from './QueueCard'
 import { RatingCard } from './RatingCard'
@@ -46,6 +53,70 @@ import { WorstMomentsRow } from './WorstMomentsRow'
 export function DashboardPage() {
   const { t } = useLingui()
   const engineHidden = useEngineHidden()
+  const mobile = useIsMobile()
+  const layoutMode = useLayoutMode()
+  const narrow = !mobile && layoutMode === 'narrow'
+  const workspaceRef = useRef<HTMLDivElement | null>(null)
+  const railRef = useRef<HTMLDivElement | null>(null)
+
+  const paneOrder = usePaneOrder<'main' | 'rail'>(
+    `blunderbase.pane.dashboard.order.${layoutMode}`,
+    ['main', 'rail'],
+  )
+  const railWidth = usePaneSize({
+    storageKey: 'blunderbase.pane.dashboard.wide.railWidth',
+    min: 16,
+    max: () => {
+      const total = workspaceRef.current?.getBoundingClientRect().width ?? 0
+      return total > 0 ? Math.max(16, total / rootPx() - 24) : 40
+    },
+    fallback: 20.375,
+  })
+
+  const mainFirst = paneOrder.order[0] === 'main'
+  const mainPane = (
+    <PaneSlot
+      key="main"
+      id="main"
+      label={t`Ratings & moments`}
+      disabled={mobile}
+      className="flex min-w-0 flex-1 flex-col gap-6"
+    >
+      {mobile ? null : <PaneDragHandle className="absolute top-0 right-0 z-10" />}
+      <RatingCard />
+      {engineHidden ? null : <WorstMomentsRow />}
+    </PaneSlot>
+  )
+
+  const railPane = (
+    <PaneSlot
+      key="rail"
+      id="rail"
+      label={t`Activity`}
+      disabled={mobile}
+      onNodeRef={(node) => {
+        railRef.current = node
+      }}
+      style={
+        !mobile && !narrow && railWidth.size !== null
+          ? { flexBasis: `${railWidth.size}rem` }
+          : undefined
+      }
+      className={cn(
+        'flex flex-col gap-6',
+        mobile || narrow
+          ? 'w-full flex-none'
+          : cn('flex-none', railWidth.size === null && 'w-[20.375rem]'),
+      )}
+    >
+      {mobile ? null : <PaneDragHandle className="absolute top-0 right-0 z-10" />}
+      <aside className="flex flex-col gap-6">
+        <RecentGamesList />
+        <QueueCard />
+        <TrendsCard />
+      </aside>
+    </PaneSlot>
+  )
 
   return (
     <PageBody className="gap-[1.1875rem]">
@@ -64,18 +135,34 @@ export function DashboardPage() {
           </>
         }
       />
-      <div className="flex min-h-0 flex-1 gap-6 max-md:flex-col max-md:gap-5">
-        <div className="flex min-w-0 flex-1 flex-col gap-6">
-          <RatingCard />
-          {engineHidden ? null : <WorstMomentsRow />}
+      <PaneDragGroup
+        disabled={mobile}
+        onDrop={(from, to) => paneOrder.swap(from as 'main' | 'rail', to as 'main' | 'rail')}
+      >
+        <div
+          ref={workspaceRef}
+          data-layout-mode={layoutMode}
+          className={cn(
+            'flex min-h-0 flex-1',
+            mobile || narrow ? 'flex-col gap-5' : 'flex-row gap-3',
+          )}
+        >
+          {mobile || mainFirst ? mainPane : railPane}
+          {mobile || narrow ? null : (
+            <PaneSplitter
+              orientation="vertical"
+              label={t`Activity rail width`}
+              onResizeStart={() =>
+                railWidth.startDrag(railRef.current?.getBoundingClientRect().width)
+              }
+              onResize={(deltaPx) => railWidth.onDrag(mainFirst ? -deltaPx : deltaPx)}
+              onResizeEnd={railWidth.endDrag}
+              onReset={railWidth.reset}
+            />
+          )}
+          {mobile || mainFirst ? railPane : mainPane}
         </div>
-
-        <aside className="flex w-[20.375rem] flex-none flex-col gap-6 max-md:w-full">
-          <RecentGamesList />
-          <QueueCard />
-          <TrendsCard />
-        </aside>
-      </div>
+      </PaneDragGroup>
     </PageBody>
   )
 }

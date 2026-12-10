@@ -128,6 +128,7 @@ msgstr "The analysis pass stops at {budget} nodes."
 
 #: src/components/analysis/AnalyseDialog.tsx
 #: src/routes/board/LineCard.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/MobileGameView.tsx
 #: src/routes/game/components/MoveList.tsx
 #: src/routes/games/components/columns.ts
@@ -582,7 +583,10 @@ msgstr "Glyphs"
 #: src/routes/board/BoardPage.tsx
 #: src/routes/board/SessionMeta.tsx
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/notes/filters.ts
+#: src/routes/repertoire/RepertoirePage.tsx
 msgid "Board"
 msgstr "Board"
 
@@ -827,6 +831,35 @@ msgstr "Somebody else's games — a master collection, a friend's export. Analys
 #: src/components/import/WhoseGamesToggle.tsx
 msgid "Whose games this PGN holds"
 msgstr "Whose games this PGN holds"
+
+#. placeholder {0}: hover.label
+#: src/components/layout/DraggablePane.tsx
+msgid "above {0}"
+msgstr "above {0}"
+
+#. placeholder {0}: hover.label
+#: src/components/layout/DraggablePane.tsx
+msgid "below {0}"
+msgstr "below {0}"
+
+#. placeholder {0}: hover.label
+#: src/components/layout/DraggablePane.tsx
+msgid "swap with {0}"
+msgstr "swap with {0}"
+
+#. placeholder {0}: meta.label
+#: src/components/layout/DraggablePane.tsx
+msgid "Drag {0} pane to reorder"
+msgstr "Drag {0} pane to reorder"
+
+#. placeholder {0}: meta.label
+#: src/components/layout/DraggablePane.tsx
+msgid "Drag to move {0} pane"
+msgstr "Drag to move {0} pane"
+
+#: src/components/layout/PaneSplitter.tsx
+msgid "Drag to resize · double-click to reset"
+msgstr "Drag to resize · double-click to reset"
 
 #: src/components/lichess/ConnectLichess.tsx
 msgid "Asking Lichess for its sign-in page"
@@ -1136,6 +1169,7 @@ msgstr "import, export and reset"
 #: src/components/shell/CommandPalette.tsx
 #: src/components/shell/SideNav.tsx
 #: src/routes/analysis/AnalysisPage.tsx
+#: src/routes/board/BoardPage.tsx
 #: src/routes/games/components/columns.ts
 #: src/routes/games/filters.ts
 #: src/routes/settings/AnalysisSettings.tsx
@@ -1403,6 +1437,46 @@ msgstr "Open your latest game, not opened yet: vs {opponent}, {age}"
 #: src/components/shell/LatestGame.tsx
 msgid "Open your latest game: vs {opponent}, {age}"
 msgstr "Open your latest game: vs {opponent}, {age}"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Wide (landscape) layout — panes side by side."
+msgstr "Wide (landscape) layout — panes side by side."
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Narrow (portrait) layout — panes stacked vertically."
+msgstr "Narrow (portrait) layout — panes stacked vertically."
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Workspace layout"
+msgstr "Workspace layout"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Wide"
+msgstr "Wide"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Wide (landscape) layout — panes side by side (⇧L)"
+msgstr "Wide (landscape) layout — panes side by side (⇧L)"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Narrow"
+msgstr "Narrow"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Narrow (portrait) layout — panes stacked vertically (⇧L)"
+msgstr "Narrow (portrait) layout — panes stacked vertically (⇧L)"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Pane sizes and order reset to defaults."
+msgstr "Pane sizes and order reset to defaults."
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Reset pane layout"
+msgstr "Reset pane layout"
+
+#: src/components/shell/LayoutToggle.tsx
+msgid "Reset pane sizes and order to defaults"
+msgstr "Reset pane sizes and order to defaults"
 
 #: src/components/shell/LiveSearchReadout.tsx
 msgid "{engine} has searched this position for {elapsed}, to depth {depth}"
@@ -2216,6 +2290,10 @@ msgid "Hide the engine's evaluations, flags and panels"
 msgstr "Hide the engine's evaluations, flags and panels"
 
 #: src/lib/ui/shortcuts.ts
+msgid "Switch between wide (landscape) and narrow (portrait) layout"
+msgstr "Switch between wide (landscape) and narrow (portrait) layout"
+
+#: src/lib/ui/shortcuts.ts
 msgid "This list"
 msgstr "This list"
 
@@ -2592,50 +2670,12 @@ msgid "connecting"
 msgstr "connecting"
 
 #: src/routes/board/BoardPage.tsx
-msgid "The coach's previous position"
-msgstr "The coach's previous position"
-
-#: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's first position"
-msgstr "Already on the coach's first position"
-
-#: src/routes/board/BoardPage.tsx
-msgid "Prev"
-msgstr "Prev"
-
-#: src/routes/board/BoardPage.tsx
-msgid "Already on the coach's last position"
-msgstr "Already on the coach's last position"
-
-#: src/routes/board/BoardPage.tsx
-msgid "The coach's next position"
-msgstr "The coach's next position"
-
-#: src/routes/board/BoardPage.tsx
-msgid "Back to the starting position"
-msgstr "Back to the starting position"
-
-#: src/routes/board/BoardPage.tsx
-msgid "The board is at the starting position"
-msgstr "The board is at the starting position"
-
-#: src/routes/board/BoardPage.tsx
-#: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BookFiltersDialog.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Reset"
-msgstr "Reset"
-
-#: src/routes/board/BoardPage.tsx
-#: src/routes/explorer/ExplorerPage.tsx
-#: src/routes/game/components/BoardPanel.tsx
-#: src/routes/repertoire/RepertoirePage.tsx
-msgid "Flip"
-msgstr "Flip"
-
-#: src/routes/board/BoardPage.tsx
 msgid "The board could not be read."
 msgstr "The board could not be read."
+
+#: src/routes/board/BoardPage.tsx
+msgid "Analysis & position"
+msgstr "Analysis & position"
 
 #: src/routes/board/BoardPage.tsx
 msgid "Game replay"
@@ -2679,6 +2719,60 @@ msgstr "Game moves"
 #: src/routes/board/BoardPage.tsx
 msgid "The followed game could not be read — {followedError}"
 msgstr "The followed game could not be read — {followedError}"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The coach's previous position"
+msgstr "The coach's previous position"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Already on the coach's first position"
+msgstr "Already on the coach's first position"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Prev"
+msgstr "Prev"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Already on the coach's last position"
+msgstr "Already on the coach's last position"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The coach's next position"
+msgstr "The coach's next position"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Back to the starting position"
+msgstr "Back to the starting position"
+
+#: src/routes/board/BoardPage.tsx
+msgid "The board is at the starting position"
+msgstr "The board is at the starting position"
+
+#: src/routes/board/BoardPage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/BookFiltersDialog.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Reset"
+msgstr "Reset"
+
+#: src/routes/board/BoardPage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/components/BoardPanel.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Flip"
+msgstr "Flip"
+
+#: src/routes/board/BoardPage.tsx
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/game/GamePage.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Board pane height"
+msgstr "Board pane height"
+
+#: src/routes/board/BoardPage.tsx
+msgid "Analysis rail width"
+msgstr "Analysis rail width"
 
 #: src/routes/board/CoachComment.tsx
 msgid "Coach"
@@ -3196,6 +3290,31 @@ msgstr "Search with…"
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Panes"
 msgstr "Panes"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+#: src/routes/game/GamePage.tsx
+msgid "Notes & Book"
+msgstr "Notes & Book"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Tree and engines width"
+msgstr "Tree and engines width"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Notes pane height"
+msgstr "Notes pane height"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Left column width"
+msgstr "Left column width"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Right column width"
+msgstr "Right column width"
+
+#: src/routes/correspondence/CorrespondenceGamePage.tsx
+msgid "Board and notes height"
+msgstr "Board and notes height"
 
 #: src/routes/correspondence/CorrespondenceGamePage.tsx
 msgid "Prune the weak lines"
@@ -3961,6 +4080,7 @@ msgid "This game"
 msgstr "This game"
 
 #: src/routes/correspondence/components/NotesPane.tsx
+#: src/routes/game/GamePage.tsx
 #: src/routes/game/components/NotesTrack.tsx
 msgid "Book"
 msgstr "Book"
@@ -4306,8 +4426,20 @@ msgid "{engine} finished on {where}."
 msgstr "{engine} finished on {where}."
 
 #: src/routes/dashboard/DashboardPage.tsx
+msgid "Ratings & moments"
+msgstr "Ratings & moments"
+
+#: src/routes/dashboard/DashboardPage.tsx
+msgid "Activity"
+msgstr "Activity"
+
+#: src/routes/dashboard/DashboardPage.tsx
 msgid "Import PGN"
 msgstr "Import PGN"
+
+#: src/routes/dashboard/DashboardPage.tsx
+msgid "Activity rail width"
+msgstr "Activity rail width"
 
 #: src/routes/dashboard/QueueCard.tsx
 msgid "queued"
@@ -5591,6 +5723,10 @@ msgid "{turn} to move · ply {ply}"
 msgstr "{turn} to move · ply {ply}"
 
 #: src/routes/explorer/ExplorerPage.tsx
+msgid "Move tree"
+msgstr "Move tree"
+
+#: src/routes/explorer/ExplorerPage.tsx
 msgid "Your move tree from here"
 msgstr "Your move tree from here"
 
@@ -5630,6 +5766,11 @@ msgstr "Could not read the tree"
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "The backend did not answer."
 msgstr "The backend did not answer."
+
+#: src/routes/explorer/ExplorerPage.tsx
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Board column width"
+msgstr "Board column width"
 
 #: src/routes/explorer/ExplorerPage.tsx
 msgid "Only your own games have a colour to count"
@@ -5934,6 +6075,23 @@ msgid "Add this game to your library to write notes on it."
 msgstr "Add this game to your library to write notes on it."
 
 #: src/routes/game/GamePage.tsx
+#: src/routes/game/components/EvalGraph.tsx
+msgid "Evaluation"
+msgstr "Evaluation"
+
+#: src/routes/game/GamePage.tsx
+msgid "Moves and notes width"
+msgstr "Moves and notes width"
+
+#: src/routes/game/GamePage.tsx
+msgid "Engine pane height"
+msgstr "Engine pane height"
+
+#: src/routes/game/GamePage.tsx
+msgid "Evaluation graph height"
+msgstr "Evaluation graph height"
+
+#: src/routes/game/GamePage.tsx
 msgid "Moves column width"
 msgstr "Moves column width"
 
@@ -6045,10 +6203,6 @@ msgstr "None of your games reached this position."
 msgid "Your games from this position"
 msgstr "Your games from this position"
 
-#: src/routes/game/components/ColumnSplitter.tsx
-msgid "Drag to resize · double-click to reset"
-msgstr "Drag to resize · double-click to reset"
-
 #: src/routes/game/components/EngineRevealButton.tsx
 msgid "The engine was held back on this game when it was imported. Show it — the screen stays quiet until ⇧E is off as well."
 msgstr "The engine was held back on this game when it was imported. Show it — the screen stays quiet until ⇧E is off as well."
@@ -6077,10 +6231,6 @@ msgstr "only mine"
 #: src/routes/game/components/EvalGraph.tsx
 msgid "No evaluations yet — run an analysis pass to draw the curve."
 msgstr "No evaluations yet — run an analysis pass to draw the curve."
-
-#: src/routes/game/components/EvalGraph.tsx
-msgid "Evaluation"
-msgstr "Evaluation"
 
 #: src/routes/game/components/EvalGraph.tsx
 #: src/routes/game/components/MoveTimeGraph.tsx
@@ -6229,6 +6379,14 @@ msgstr "along its line"
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "{0}s a move"
 msgstr "{0}s a move"
+
+#: src/routes/game/components/MaiaPanel.tsx
+msgid "Maia"
+msgstr "Maia"
+
+#: src/routes/game/components/MaiaPanel.tsx
+msgid "Maia and engine width"
+msgstr "Maia and engine width"
 
 #: src/routes/game/components/MaiaPanel.tsx
 msgid "Run"
@@ -8660,6 +8818,10 @@ msgstr "This line is not in your black repertoire yet."
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Add this line"
 msgstr "Add this line"
+
+#: src/routes/repertoire/RepertoirePage.tsx
+msgid "Repertoire tree"
+msgstr "Repertoire tree"
 
 #: src/routes/repertoire/RepertoirePage.tsx
 msgid "Your white repertoire"

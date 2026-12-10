@@ -34,11 +34,13 @@ import {
   FlipVertical2,
   Trash2,
 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { Board, type BoardArrow, type Square } from '@/components/board/Board'
 import { Frame } from '@/components/engine-dialog/DialogFrame'
+import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -73,7 +75,16 @@ import { useLinePreview, type HoveredLine } from '@/lib/board/useLinePreview'
 import { useLinePreviewPrefs } from '@/lib/board/linePreviewPrefs'
 import { whiteWinPercent } from '@/lib/chess/evaluation'
 import { toast } from '@/lib/toast'
+import { useLayoutMode } from '@/lib/ui/layoutMode'
 import { useIsMobile } from '@/lib/ui/media'
+import {
+  rootPx,
+  usePaneColumns,
+  usePaneOrder,
+  usePaneRatio,
+  usePaneSize,
+  type DropZone,
+} from '@/lib/ui/paneLayout'
 import { isTyping } from '@/lib/ui/shortcuts'
 import { cn } from '@/lib/utils'
 import { EvalBar } from '@/routes/game/components/EvalBar'
@@ -104,6 +115,22 @@ import {
 } from './tree'
 
 type MobilePane = 'board' | 'tree' | 'engines' | 'notes'
+type CorrNarrowBand = 'board' | 'tree-engines' | 'notes'
+
+const DEFAULT_WIDE_COLS: readonly (readonly MobilePane[])[] = [
+  ['board', 'notes'],
+  ['tree'],
+  ['engines'],
+]
+const DEFAULT_NARROW_BANDS: readonly CorrNarrowBand[] = ['board', 'tree-engines', 'notes']
+const DEFAULT_TREE_ENGINES: readonly ('tree' | 'engines')[] = ['tree', 'engines']
+
+function narrowBandFor(paneId: string): CorrNarrowBand | null {
+  if (paneId === 'board') return 'board'
+  if (paneId === 'tree' || paneId === 'engines') return 'tree-engines'
+  if (paneId === 'notes') return 'notes'
+  return null
+}
 
 const ARROWS: ArrowKey[] = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']
 
@@ -124,6 +151,7 @@ function PaneTitle({
 }) {
   return (
     <div className="flex h-[2.1875rem] flex-none items-center gap-2 border-b border-line bg-panel px-2.5 text-label">
+      <PaneDragHandle className="-ml-1" />
       {/* Only the detail gives way on a narrow column: it is a count the pane itself shows,
           while the title names the pane and the actions at the end are the only way to them. */}
       <strong className="flex-none font-semibold text-ink">{title}</strong>
@@ -159,7 +187,107 @@ function CorrespondenceGameView() {
     [games.data, gameId],
   )
   const mobile = useIsMobile()
+  const layoutMode = useLayoutMode()
+  const narrow = !mobile && layoutMode === 'narrow'
   const prefs = useLinePreviewPrefs()
+
+  const workspaceRef = useRef<HTMLDivElement | null>(null)
+  const colRefs = useRef<(HTMLDivElement | null)[]>([null, null, null])
+  const boardSlotRef = useRef<HTMLDivElement | null>(null)
+  const treeEnginesRef = useRef<HTMLDivElement | null>(null)
+  const treeSlotRef = useRef<HTMLDivElement | null>(null)
+  const notesBandRef = useRef<HTMLDivElement | null>(null)
+
+  const wideCols = usePaneColumns<MobilePane>(
+    'blunderbase.pane.corr.wide.columns',
+    DEFAULT_WIDE_COLS,
+  )
+  const narrowBands = usePaneOrder<CorrNarrowBand>(
+    'blunderbase.pane.corr.narrow.bands',
+    DEFAULT_NARROW_BANDS,
+  )
+  const treeEnginesOrder = usePaneOrder<'tree' | 'engines'>(
+    'blunderbase.pane.corr.narrow.treeEngines',
+    DEFAULT_TREE_ENGINES,
+  )
+
+  const colAWidth = usePaneSize({
+    storageKey: 'blunderbase.pane.corr.wide.colAWidth',
+    min: 18,
+    max: () => {
+      const total = workspaceRef.current?.getBoundingClientRect().width ?? 0
+      return total > 0 ? Math.max(18, total / rootPx() - 34) : 42
+    },
+    fallback: 25,
+  })
+  const colCWidth = usePaneSize({
+    storageKey: 'blunderbase.pane.corr.wide.colCWidth',
+    min: 16,
+    max: () => {
+      const total = workspaceRef.current?.getBoundingClientRect().width ?? 0
+      return total > 0 ? Math.max(16, total / rootPx() - 34) : 40
+    },
+    fallback: 24,
+  })
+  const wideBoardRatio = usePaneRatio({
+    storageKey: 'blunderbase.pane.corr.wide.boardRatio',
+    min: 0.25,
+    max: 0.78,
+    fallback: 0.56,
+  })
+  const narrowBoardRatio = usePaneRatio({
+    storageKey: 'blunderbase.pane.corr.narrow.boardRatio',
+    min: 0.22,
+    max: 0.68,
+    fallback: 0.42,
+  })
+  const narrowTreeRatio = usePaneRatio({
+    storageKey: 'blunderbase.pane.corr.narrow.treeRatio',
+    min: 0.25,
+    max: 0.75,
+    fallback: 0.55,
+  })
+  const narrowNotesHeight = usePaneSize({
+    storageKey: 'blunderbase.pane.corr.narrow.notesHeight',
+    min: 8,
+    max: 30,
+    fallback: 13,
+  })
+
+  const getDropMode = useCallback(
+    (fromId: string, toId: string): 'swap' | 'dock' => {
+      if (
+        narrow &&
+        ((fromId === 'tree' && toId === 'engines') || (fromId === 'engines' && toId === 'tree'))
+      ) {
+        return 'swap'
+      }
+      return 'dock'
+    },
+    [narrow],
+  )
+
+  const handlePaneDrop = useCallback(
+    (fromId: string, toId: string, zone: DropZone) => {
+      if (narrow) {
+        if (
+          (fromId === 'tree' && toId === 'engines') ||
+          (fromId === 'engines' && toId === 'tree')
+        ) {
+          treeEnginesOrder.swap('tree', 'engines')
+          return
+        }
+        const fromBand = narrowBandFor(fromId)
+        const toBand = narrowBandFor(toId)
+        if (fromBand && toBand && fromBand !== toBand) {
+          narrowBands.move(fromBand, toBand)
+        }
+        return
+      }
+      wideCols.drop(fromId as MobilePane, toId as MobilePane, zone)
+    },
+    [narrow, treeEnginesOrder, narrowBands, wideCols],
+  )
 
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [flipped, setFlipped] = useState(false)
@@ -419,9 +547,17 @@ function CorrespondenceGameView() {
       : 'white'
 
   const boardColumn = (
-    <div className="flex min-h-0 flex-col bg-surface">
-      <div className="flex min-h-0 flex-1 items-center justify-center p-3">
-        <div className="flex w-full max-w-[34rem] gap-2">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface">
+      <div
+        className="flex min-h-0 flex-1 items-center justify-center p-3"
+        style={!mobile ? { containerType: 'size' } : undefined}
+      >
+        <div
+          className={cn(
+            'flex w-full gap-2',
+            !mobile ? 'max-w-[min(100%,calc(100cqh-0.5rem))]' : 'max-w-[34rem]',
+          )}
+        >
           <EvalBar win={win} score={boardScore} orientation={orientation} />
           <Board
             className="min-w-0 flex-1"
@@ -439,7 +575,8 @@ function CorrespondenceGameView() {
       </div>
       {/* The transport is one "do one of these" group of faced cells, as on the game
           screen; flipping is a different kind of thing, so it stands apart. */}
-      <div className="flex flex-none items-center justify-center gap-1.5 border-t border-line bg-panel py-1.5">
+      <div className="flex flex-none items-center justify-center gap-1.5 border-t border-line bg-panel px-2 py-1.5">
+        <PaneDragHandle />
         <ButtonGroup label={t`Move navigation`} size="xs">
           <ButtonGroupItem
             aria-label={t`Back to the start`}
@@ -508,7 +645,7 @@ function CorrespondenceGameView() {
   )
 
   const treeColumn = (
-    <div className="flex min-h-0 flex-col border-r border-edge-strong bg-surface max-md:border-r-0">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface">
       <PaneTitle
         title={<Trans>Tree</Trans>}
         detail={t`${countNodes(tree)} positions · ${countEvaluated(tree)} evaluated`}
@@ -585,7 +722,7 @@ function CorrespondenceGameView() {
   )
 
   const enginesColumn = (
-    <div className="flex min-h-0 flex-col bg-surface">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface">
       <PaneTitle
         title={<Trans>Engines</Trans>}
         detail={node.san ? `· ${node.san}` : undefined}
@@ -631,7 +768,7 @@ function CorrespondenceGameView() {
   )
 
   const notesColumn = (
-    <div className="flex min-h-0 flex-col border-t border-edge-strong bg-surface max-md:border-t-0">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface">
       <NotesPane
         gameId={game.game_id}
         node={node}
@@ -736,23 +873,302 @@ function CorrespondenceGameView() {
             {pane === 'notes' ? notesColumn : null}
           </div>
         </div>
-      ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.15fr)_minmax(18rem,0.95fr)] bg-void">
-          {/* The board keeps its square and the notes take what is left under it, never
-              less than a heading and a few lines: on a short window the board gives way,
-              not the writing.
+      ) : narrow ? (
+        <PaneDragGroup getDropMode={getDropMode} onDrop={handlePaneDrop}>
+          <div
+            ref={workspaceRef}
+            data-layout-mode={layoutMode}
+            className="flex min-h-0 flex-1 flex-col overflow-hidden bg-surface"
+          >
+            {narrowBands.order.map((band, index) => {
+              const treeFirst = treeEnginesOrder.order[0] === 'tree'
+              const node =
+                band === 'board' ? (
+                  <PaneSlot
+                    key="board"
+                    id="board"
+                    label={t`Board`}
+                    onNodeRef={(el) => {
+                      boardSlotRef.current = el
+                    }}
+                    style={{ flexBasis: `${(narrowBoardRatio.ratio ?? 0.42) * 100}%` }}
+                    className="flex min-h-[14rem] flex-none flex-col overflow-hidden"
+                  >
+                    {boardColumn}
+                  </PaneSlot>
+                ) : band === 'notes' ? (
+                  <PaneSlot
+                    key="notes"
+                    id="notes"
+                    label={t`Notes & Book`}
+                    onNodeRef={(el) => {
+                      notesBandRef.current = el
+                    }}
+                    style={
+                      narrowNotesHeight.size !== null
+                        ? { height: `${narrowNotesHeight.size}rem` }
+                        : undefined
+                    }
+                    className={cn(
+                      'flex min-h-[8rem] flex-none flex-col overflow-hidden',
+                      narrowNotesHeight.size === null && 'h-[13rem]',
+                    )}
+                  >
+                    {notesColumn}
+                  </PaneSlot>
+                ) : (
+                  <div
+                    key="tree-engines"
+                    ref={treeEnginesRef}
+                    className="flex min-h-[12rem] flex-1 overflow-hidden"
+                  >
+                    {treeFirst ? (
+                      <PaneSlot
+                        id="tree"
+                        label={t`Tree`}
+                        onNodeRef={(el) => {
+                          treeSlotRef.current = el
+                        }}
+                        style={{ flexBasis: `${(narrowTreeRatio.ratio ?? 0.55) * 100}%` }}
+                        className="flex min-h-0 min-w-[12rem] flex-none flex-col overflow-hidden"
+                      >
+                        {treeColumn}
+                      </PaneSlot>
+                    ) : (
+                      <PaneSlot
+                        id="engines"
+                        label={t`Engines`}
+                        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                      >
+                        {enginesColumn}
+                      </PaneSlot>
+                    )}
+                    <PaneSplitter
+                      orientation="vertical"
+                      label={t`Tree and engines width`}
+                      onResizeStart={() =>
+                        narrowTreeRatio.startDrag(
+                          treeSlotRef.current?.getBoundingClientRect().width ?? 0,
+                          treeEnginesRef.current?.getBoundingClientRect().width ?? 0,
+                        )
+                      }
+                      onResize={(deltaPx) =>
+                        narrowTreeRatio.onDrag(treeFirst ? deltaPx : -deltaPx)
+                      }
+                      onResizeEnd={narrowTreeRatio.endDrag}
+                      onReset={narrowTreeRatio.reset}
+                    />
+                    {treeFirst ? (
+                      <PaneSlot
+                        id="engines"
+                        label={t`Engines`}
+                        className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden"
+                      >
+                        {enginesColumn}
+                      </PaneSlot>
+                    ) : (
+                      <PaneSlot
+                        id="tree"
+                        label={t`Tree`}
+                        onNodeRef={(el) => {
+                          treeSlotRef.current = el
+                        }}
+                        style={{ flexBasis: `${(narrowTreeRatio.ratio ?? 0.55) * 100}%` }}
+                        className="flex min-h-0 min-w-[12rem] flex-none flex-col overflow-hidden"
+                      >
+                        {treeColumn}
+                      </PaneSlot>
+                    )}
+                  </div>
+                )
 
-              The three minimums fit the 1200 px a 1440 window leaves beside the rail. They
-              had added up to more than that, so the engine column was cut off at the right
-              and the tree's move column squeezed to nothing; now the tree takes what is
-              left and scrolls sideways inside its own pane when that is too little. */}
-          <div className="grid min-h-0 grid-rows-[minmax(0,1fr)_minmax(12rem,0.8fr)] border-r border-edge-strong">
-            {boardColumn}
-            {notesColumn}
+              const nextBand = narrowBands.order[index + 1]
+              const splitter =
+                nextBand !== undefined ? (
+                  band === 'board' || nextBand === 'board' ? (
+                    <PaneSplitter
+                      orientation="horizontal"
+                      label={t`Board pane height`}
+                      onResizeStart={() =>
+                        narrowBoardRatio.startDrag(
+                          boardSlotRef.current?.getBoundingClientRect().height ?? 0,
+                          workspaceRef.current?.getBoundingClientRect().height ?? 0,
+                        )
+                      }
+                      onResize={(deltaPx) =>
+                        narrowBoardRatio.onDrag(band === 'board' ? deltaPx : -deltaPx)
+                      }
+                      onResizeEnd={narrowBoardRatio.endDrag}
+                      onReset={narrowBoardRatio.reset}
+                    />
+                  ) : (
+                    <PaneSplitter
+                      orientation="horizontal"
+                      label={t`Notes pane height`}
+                      onResizeStart={() =>
+                        narrowNotesHeight.startDrag(
+                          notesBandRef.current?.getBoundingClientRect().height,
+                        )
+                      }
+                      onResize={(deltaPx) =>
+                        narrowNotesHeight.onDrag(band === 'notes' ? deltaPx : -deltaPx)
+                      }
+                      onResizeEnd={narrowNotesHeight.endDrag}
+                      onReset={narrowNotesHeight.reset}
+                    />
+                  )
+                ) : null
+
+              return (
+                <Fragment key={band}>
+                  {node}
+                  {splitter}
+                </Fragment>
+              )
+            })}
           </div>
-          {treeColumn}
-          {enginesColumn}
-        </div>
+        </PaneDragGroup>
+      ) : (
+        <PaneDragGroup getDropMode={getDropMode} onDrop={handlePaneDrop}>
+          <div
+            ref={workspaceRef}
+            data-layout-mode={layoutMode}
+            className="flex min-h-0 flex-1 overflow-hidden bg-surface"
+          >
+            {wideCols.columns.map((panes, colIndex) => {
+              const isFirst = colIndex === 0
+              const isLast = colIndex === wideCols.columns.length - 1
+              const colStyle = isFirst
+                ? colAWidth.size !== null
+                  ? { flexBasis: `${colAWidth.size}rem` }
+                  : undefined
+                : isLast
+                  ? colCWidth.size !== null
+                    ? { flexBasis: `${colCWidth.size}rem` }
+                    : undefined
+                  : undefined
+              const colSizeClass = isFirst
+                ? cn('min-w-[18rem] flex-none', colAWidth.size === null && 'basis-[30%]')
+                : isLast
+                  ? cn('min-w-[16rem] flex-none', colCWidth.size === null && 'basis-[31%]')
+                  : 'min-w-0 flex-1'
+
+              const renderCorrPane = (paneId: MobilePane) => {
+                const shares = panes.length > 1
+                const isBoard = paneId === 'board'
+                const label =
+                  paneId === 'board'
+                    ? t`Board`
+                    : paneId === 'notes'
+                      ? t`Notes & Book`
+                      : paneId === 'tree'
+                        ? t`Tree`
+                        : t`Engines`
+                const body =
+                  paneId === 'board'
+                    ? boardColumn
+                    : paneId === 'notes'
+                      ? notesColumn
+                      : paneId === 'tree'
+                        ? treeColumn
+                        : enginesColumn
+                return (
+                  <PaneSlot
+                    key={paneId}
+                    id={paneId}
+                    label={label}
+                    onNodeRef={
+                      isBoard
+                        ? (el) => {
+                            boardSlotRef.current = el
+                          }
+                        : undefined
+                    }
+                    style={
+                      isBoard && shares
+                        ? { flexBasis: `${(wideBoardRatio.ratio ?? 0.56) * 100}%` }
+                        : undefined
+                    }
+                    className={cn(
+                      'flex min-h-[10rem] flex-col overflow-hidden',
+                      isBoard && shares ? 'min-h-[14rem] flex-none' : 'flex-1',
+                    )}
+                  >
+                    {body}
+                  </PaneSlot>
+                )
+              }
+
+              const splitter =
+                colIndex === 0 ? (
+                  <PaneSplitter
+                    orientation="vertical"
+                    label={t`Left column width`}
+                    onResizeStart={() =>
+                      colAWidth.startDrag(colRefs.current[0]?.getBoundingClientRect().width)
+                    }
+                    onResize={(deltaPx) => colAWidth.onDrag(deltaPx)}
+                    onResizeEnd={colAWidth.endDrag}
+                    onReset={colAWidth.reset}
+                  />
+                ) : colIndex === 1 ? (
+                  <PaneSplitter
+                    orientation="vertical"
+                    label={t`Right column width`}
+                    onResizeStart={() =>
+                      colCWidth.startDrag(colRefs.current[2]?.getBoundingClientRect().width)
+                    }
+                    onResize={(deltaPx) => colCWidth.onDrag(-deltaPx)}
+                    onResizeEnd={colCWidth.endDrag}
+                    onReset={colCWidth.reset}
+                  />
+                ) : null
+
+              return (
+                <Fragment key={colIndex}>
+                  <div
+                    ref={(el) => {
+                      colRefs.current[colIndex] = el
+                    }}
+                    style={colStyle}
+                    className={cn('flex min-h-0 flex-col overflow-hidden', colSizeClass)}
+                  >
+                    {panes.map((paneId, paneIdx) => {
+                      const nextPane = panes[paneIdx + 1]
+                      const showVerticalSplitter =
+                        nextPane !== undefined && (paneId === 'board' || nextPane === 'board')
+                      return (
+                        <Fragment key={paneId}>
+                          {renderCorrPane(paneId)}
+                          {showVerticalSplitter ? (
+                            <PaneSplitter
+                              orientation="horizontal"
+                              label={t`Board and notes height`}
+                              onResizeStart={() =>
+                                wideBoardRatio.startDrag(
+                                  boardSlotRef.current?.getBoundingClientRect().height ?? 0,
+                                  colRefs.current[colIndex]?.getBoundingClientRect().height ?? 0,
+                                )
+                              }
+                              onResize={(deltaPx) =>
+                                wideBoardRatio.onDrag(paneId === 'board' ? deltaPx : -deltaPx)
+                              }
+                              onResizeEnd={wideBoardRatio.endDrag}
+                              onReset={wideBoardRatio.reset}
+                            />
+                          ) : nextPane !== undefined ? (
+                            <div className="h-px flex-none bg-edge-strong" />
+                          ) : null}
+                        </Fragment>
+                      )
+                    })}
+                  </div>
+                  {splitter}
+                </Fragment>
+              )
+            })}
+          </div>
+        </PaneDragGroup>
       )}
 
       {dialog === 'opponent' && tip ? (

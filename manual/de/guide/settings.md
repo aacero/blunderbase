@@ -189,6 +189,19 @@ einschaltest. Dann bleibt er an, bis du ihn wieder ausschaltest, gilt für jede 
 übersteht das Neuladen. Er gehört zu diesem Browser. Auf dem Handy steht kein Wort neben
 dem Schalter; ein Auge darin zeigt, wie er steht.
 
+## Arbeitsbereich-Layout { #workspace-layout }
+
+Die Auswahl **Breit / Schmal** neben **Engine ausblenden** in der Titelleiste – oder `⇧L`
+von überall – schaltet alle mehrteiligen Ansichten (Partie, Explorer, Brett, Repertoire,
+Fernschach und Übersicht) zwischen nebeneinanderliegendem Querformat und untereinander
+gestapeltem Hochformat um. Die Einstellung gilt für diesen Browser.
+
+Jede Trennlinie zwischen Bereichen lässt sich zum Anpassen der Größe ziehen (Doppelklick
+setzt zurück), und jeder Bereich lässt sich an seinem Ziehgriff (`⋮⋮`) auf einen anderen
+ziehen, um ihn zu tauschen oder neu anzuordnen. Sobald ein Bereich angepasst wurde,
+erscheint neben **Breit / Schmal** das Symbol **Bereichs-Layout zurücksetzen**, um alle
+Bereiche wieder auf den Standard zurückzusetzen.
+
 Ausgeblendet verliert die Partieansicht den Bewertungsbalken und die Bewertung, die
 `??`-Markierungen und die eingefärbten Zeilen, den Bewertungsverlauf, die Bereiche von
 Engine und Maia und die Live-Engine; die Partienliste verliert die Spalten **Verlust** und
@@ -258,6 +271,7 @@ gelten.
 |---|---|
 | `⌘K` | Partien, Gegner, Eröffnungen und Notizen suchen |
 | `⇧E` | Jedes Engine-Urteil ausblenden – die Partie ohne Hilfe lesen |
+| `⇧L` | Zwischen breitem (Querformat) und schmalem Layout (Hochformat) wechseln |
 | `?` | Diese Liste |
 | `⌘1` … `⌘6` | Übersicht, Partien, Explorer, Notizen, Statistiken, Sammlungen |
 | `⌘⇧I` | Importieren |

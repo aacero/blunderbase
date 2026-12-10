@@ -31,6 +31,7 @@ import { Pencil, Plus, Trash2 } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Readout } from '@/components/ui/badge'
+import { PaneDragHandle } from '@/components/layout/DraggablePane'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { useDeleteNote, useNotes, useSaveNote, useUpdateNote } from '@/lib/api/queries'
@@ -287,6 +288,7 @@ export function NotesPane({
     <div className="flex min-h-0 flex-col">
       {/* The game screen's strip: folder tabs, then the pane's one tool at the end. */}
       <div className={TAB_ROW}>
+        <PaneDragHandle className="ml-1 self-center" />
         <PaneTabList label={t`Notes and book`}>
           {tabs.map((entry) => (
             <PaneTab

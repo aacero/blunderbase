@@ -60,6 +60,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 import { Board, type BoardArrow } from '@/components/board/Board'
+import { PaneDragGroup, PaneDragHandle, PaneSlot } from '@/components/layout/DraggablePane'
+import { PaneSplitter } from '@/components/layout/PaneSplitter'
 import { PositionNotesCard } from '@/components/position-knowledge/PositionKnowledge'
 import { SetPageChrome } from '@/components/shell/PageChrome'
 import { Button } from '@/components/ui/button'
@@ -75,7 +77,11 @@ import {
 } from '@/lib/api/queries'
 import type { Color, RepertoireNode } from '@/lib/api/types'
 import { useNotation } from '@/lib/chess/notationPrefs'
+import { useLayoutMode } from '@/lib/ui/layoutMode'
+import { useIsMobile } from '@/lib/ui/media'
+import { rootPx, usePaneOrder, usePaneRatio, usePaneSize } from '@/lib/ui/paneLayout'
 import { isTyping } from '@/lib/ui/shortcuts'
+import { cn } from '@/lib/utils'
 import { LineBreadcrumb } from '@/routes/explorer/components/LineBreadcrumb'
 import {
   buildLine,
@@ -277,16 +283,279 @@ export function RepertoirePage() {
   const writeError = add.error ?? update.error ?? remove.error
   const ply = line.ply
 
+  const workspaceRef = useRef<HTMLDivElement | null>(null)
+  const boardPaneRef = useRef<HTMLDivElement | null>(null)
+  const mobile = useIsMobile()
+  const layoutMode = useLayoutMode()
+  const narrow = !mobile && layoutMode === 'narrow'
+  const paneOrder = usePaneOrder<'board' | 'tree'>(
+    `blunderbase.pane.repertoire.order.${layoutMode}`,
+    ['board', 'tree'],
+  )
+  const boardWidth = usePaneSize({
+    storageKey: 'blunderbase.pane.repertoire.wide.boardWidth',
+    min: 20,
+    max: () => {
+      const total = workspaceRef.current?.getBoundingClientRect().width ?? 0
+      return total > 0 ? Math.max(20, total / rootPx() - 20) : 50
+    },
+    fallback: 31.25,
+  })
+  const boardHeight = usePaneRatio({
+    storageKey: 'blunderbase.pane.repertoire.narrow.boardRatio',
+    min: 0.25,
+    max: 0.72,
+    fallback: 0.48,
+  })
+
+  const boardFirst = paneOrder.order[0] === 'board'
+  const boardPane = (
+    <PaneSlot
+      key="board"
+      id="board"
+      label={t`Board`}
+      disabled={mobile}
+      onNodeRef={(node) => {
+        boardPaneRef.current = node
+      }}
+      style={
+        mobile
+          ? undefined
+          : narrow
+            ? { flexBasis: `${(boardHeight.ratio ?? 0.48) * 100}%` }
+            : boardWidth.size !== null
+              ? { flexBasis: `${boardWidth.size}rem` }
+              : undefined
+      }
+      className={cn(
+        'flex min-h-0 flex-none flex-col gap-3.5',
+        mobile
+          ? 'w-full overflow-visible'
+          : narrow
+            ? 'min-h-[14rem] w-full overflow-y-auto px-5 py-3'
+            : cn(
+                'overflow-y-auto px-5 py-[1.125rem]',
+                boardWidth.size === null && 'w-[31.25rem]',
+              ),
+      )}
+    >
+      <div className="flex flex-col gap-[0.4375rem]">
+        <div className="flex items-center gap-2">
+          <PaneDragHandle />
+          <h2 className="text-heading font-semibold text-ink">
+            {color === 'white' ? (
+              <Trans>White repertoire</Trans>
+            ) : (
+              <Trans>Black repertoire</Trans>
+            )}
+          </h2>
+          <div className="flex-1" />
+          <ColorToggle color={color} onChange={setColor} />
+        </div>
+        <LineBreadcrumb
+          steps={line.steps}
+          onTruncate={(ply) => setLine(truncateTo(line, ply), { remember: false })}
+        />
+      </div>
+
+      <Board
+        fen={line.fen}
+        orientation={orientation}
+        lastMove={line.lastMove}
+        turnColor={line.turn}
+        arrows={arrows}
+        viewOnly={false}
+        onMove={played}
+        className={cn(
+          mobile
+            ? 'w-full'
+            : narrow
+              ? 'mx-auto w-full max-w-[28.75rem]'
+              : 'w-full max-w-[38rem]',
+        )}
+        ref={boardApi}
+      />
+
+      <div className="flex items-center gap-2.5 max-md:flex-wrap">
+        {/* The explorer's own board controls, so the two screens are walked alike. */}
+        <ButtonGroup label={t`Move navigation`}>
+          <ButtonGroupItem
+            aria-label={t`Back one move`}
+            title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
+            onClick={back}
+            disabled={line.steps.length === 0}
+          >
+            <ChevronLeft aria-hidden />
+          </ButtonGroupItem>
+          <ButtonGroupItem
+            aria-label={t`Forward one move`}
+            title={t`Forward one move (→)`}
+            onClick={forward}
+          >
+            <ChevronRight aria-hidden />
+          </ButtonGroupItem>
+        </ButtonGroup>
+        <Button variant="secondary" size="sm" onClick={() => setFlipped((was) => !was)}>
+          <FlipVertical2 aria-hidden />
+          <Trans>Flip</Trans>
+        </Button>
+        {line.steps.length > 0 ? (
+          <Button variant="secondary" size="sm" onClick={() => setLine([])}>
+            <RotateCcw aria-hidden />
+            <Trans>Reset</Trans>
+          </Button>
+        ) : null}
+        <div className="flex-1" />
+        <span className="font-mono text-label tabular text-dim">
+          {line.turn === 'white' ? (
+            <Trans>white to move · ply {ply}</Trans>
+          ) : (
+            <Trans>black to move · ply {ply}</Trans>
+          )}
+        </span>
+      </div>
+
+      {tree.isSuccess && !onBook && writes === 0 && !tree.isFetching ? (
+        <div className="flex items-center gap-2.5 rounded-[0.5625rem] border border-mistake/28 bg-mistake/5 px-3 py-2.5">
+          <p className="flex-1 text-data leading-relaxed text-soft">
+            {color === 'white' ? (
+              <Trans>This line is not in your white repertoire yet.</Trans>
+            ) : (
+              <Trans>This line is not in your black repertoire yet.</Trans>
+            )}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="flex-none"
+            onClick={() => store(ucis)}
+          >
+            <Plus aria-hidden />
+            <Trans>Add this line</Trans>
+          </Button>
+        </div>
+      ) : null}
+
+      <NodeEditor
+        node={current}
+        main={continuationIsMain(roots, ucis, current)}
+        onComment={(id, comment) => update.mutateAsync({ id, body: { comment } })}
+        onPromote={() =>
+          current ? update.mutate({ id: current.id, body: { promote: true } }) : undefined
+        }
+        onDelete={() => {
+          if (!current) return
+          remove.mutate(current.id)
+          setLine(truncateTo(line, line.ply - 1))
+        }}
+      />
+
+      {writeError ? (
+        <p className="text-label text-blunder">{writeError.message}</p>
+      ) : null}
+
+      <PositionNotesCard fen={line.fen} className="flex-none" />
+    </PaneSlot>
+  )
+
+  const treePane = (
+    <PaneSlot
+      key="tree"
+      id="tree"
+      label={t`Repertoire tree`}
+      disabled={mobile}
+      className={cn(
+        'flex min-w-0 flex-1 flex-col gap-3.5',
+        mobile
+          ? 'flex-none overflow-visible'
+          : narrow
+            ? 'min-h-[12rem] overflow-y-auto px-5 py-3'
+            : 'overflow-y-auto px-5 py-[1.125rem]',
+      )}
+    >
+      <div className="flex min-w-0 max-w-[52rem] flex-1 flex-col gap-3.5 max-md:max-w-none">
+        <div className="flex flex-none items-center gap-2">
+          <PaneDragHandle />
+          <span className="whitespace-nowrap text-data font-semibold text-ink">
+            {color === 'white' ? (
+              <Trans>Your white repertoire</Trans>
+            ) : (
+              <Trans>Your black repertoire</Trans>
+            )}
+          </span>
+          <span className="whitespace-nowrap font-mono text-label tabular text-dim">
+            <Plural value={total} one="# move" other="# moves" />
+          </span>
+          <div className="flex-1" />
+          <ViewToggle
+            views={VIEWS}
+            value={view}
+            onChange={setRepertoireView}
+            label={t`How to show the repertoire`}
+          />
+        </div>
+
+        {tree.isError ? (
+          <div className="flex flex-col items-start gap-2.5 rounded-xl border border-blunder/28 bg-blunder/5 p-5">
+            <span className="text-data font-semibold text-blunder">
+              <Trans>Could not read the repertoire</Trans>
+            </span>
+            <p className="text-data leading-relaxed text-soft">
+              {tree.error?.message ?? t`The backend did not answer.`}
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => void tree.refetch()}>
+              <RefreshCw aria-hidden />
+              <Trans>Try again</Trans>
+            </Button>
+          </div>
+        ) : total === 0 ? (
+          <div className="rounded-[0.5625rem] border border-dashed border-edge-strong bg-panel/60 px-5 py-8 text-center">
+            <p className="text-data leading-relaxed text-dim">
+              {tree.isPending ? (
+                <Trans>Reading your repertoire…</Trans>
+              ) : color === 'white' ? (
+                <Trans>
+                  Nothing here yet. Play moves on the board to start your white repertoire —
+                  every move you play is saved as you go.
+                </Trans>
+              ) : (
+                <Trans>
+                  Nothing here yet. Play moves on the board to start your black repertoire —
+                  every move you play is saved as you go.
+                </Trans>
+              )}
+            </p>
+          </div>
+        ) : view === 'tree' ? (
+          <LinesTree
+            color={color}
+            roots={roots}
+            selected={current?.id ?? null}
+            onJump={setLine}
+          />
+        ) : (
+          <FromHere
+            color={color}
+            fen={line.fen}
+            ply={ply}
+            turn={line.turn}
+            continuations={continuations}
+            onBook={onBook}
+            onPlay={(move) => setLine([...ucis, move.uci])}
+            fork={fork !== null}
+            onFork={() => (fork ? setLine(fork) : undefined)}
+          />
+        )}
+      </div>
+    </PaneSlot>
+  )
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* A rail entry of its own now, so its own crumb rather than one under Explorer. */}
       <SetPageChrome
         breadcrumb={[{ label: t`Repertoire` }]}
         manual="guide/repertoire"
-        // In the bar, where Notes keeps its export: a command about the whole repertoire,
-        // not about the pane below. Offered on an empty repertoire too, since importing is
-        // one way to start one, but not while the tree is unknown, when "how many moves
-        // will be deleted" has no answer.
         actions={
           tree.isSuccess ? (
             <PgnTransfer color={color} total={total} onImported={() => setLine([])} />
@@ -294,232 +563,52 @@ export function RepertoirePage() {
         }
       />
 
-      {/*
-        The same responsive shape as the explorer: two panes that scroll separately from
-        `md` up, one column that scrolls as a whole below it — a fixed board over a short
-        scroller is not a phone layout.
-      */}
-      <div className="flex min-h-0 flex-1 gap-[1.125rem] overflow-hidden px-5 py-[1.125rem] max-md:flex-col max-md:gap-3 max-md:overflow-y-auto max-md:px-3 max-md:py-3">
-        {/* Board, transport and the move's editor, and nothing else: that much fits a
-            1080p window without scrolling. The overflow is only for a shorter window. */}
-        <div className="flex min-h-0 w-[31.25rem] flex-none flex-col gap-3.5 overflow-y-auto max-md:w-full max-md:overflow-visible">
-          <div className="flex flex-col gap-[0.4375rem]">
-            <div className="flex items-center gap-2.5">
-              {/* The two repertoires are named whole rather than by a colour dropped into
-                  a shared frame: an adjective before a noun agrees with it in most
-                  languages, and there are only ever two of these. An h2 at the heading
-                  size, as on the explorer: the bar's "Repertoire" is the page's title. */}
-              <h2 className="text-heading font-semibold text-ink">
-                {color === 'white' ? (
-                  <Trans>White repertoire</Trans>
-                ) : (
-                  <Trans>Black repertoire</Trans>
-                )}
-              </h2>
-              <div className="flex-1" />
-              <ColorToggle color={color} onChange={setColor} />
-            </div>
-            <LineBreadcrumb
-              steps={line.steps}
-              onTruncate={(ply) => setLine(truncateTo(line, ply), { remember: false })}
-            />
-          </div>
-
-          <Board
-            fen={line.fen}
-            orientation={orientation}
-            lastMove={line.lastMove}
-            turnColor={line.turn}
-            arrows={arrows}
-            viewOnly={false}
-            onMove={played}
-            className="w-[28.75rem] max-md:w-full"
-            ref={boardApi}
-          />
-
-          <div className="flex items-center gap-2.5 max-md:flex-wrap">
-            {/* The explorer's own board controls, so the two screens are walked alike. */}
-            <ButtonGroup label={t`Move navigation`}>
-              <ButtonGroupItem
-                aria-label={t`Back one move`}
-                title={line.steps.length === 0 ? t`Already at the start` : t`Back one move (←)`}
-                onClick={back}
-                disabled={line.steps.length === 0}
-              >
-                <ChevronLeft aria-hidden />
-              </ButtonGroupItem>
-              <ButtonGroupItem
-                aria-label={t`Forward one move`}
-                title={t`Forward one move (→)`}
-                onClick={forward}
-              >
-                <ChevronRight aria-hidden />
-              </ButtonGroupItem>
-            </ButtonGroup>
-            <Button variant="secondary" size="sm" onClick={() => setFlipped((was) => !was)}>
-              <FlipVertical2 aria-hidden />
-              <Trans>Flip</Trans>
-            </Button>
-            {line.steps.length > 0 ? (
-              <Button variant="secondary" size="sm" onClick={() => setLine([])}>
-                <RotateCcw aria-hidden />
-                <Trans>Reset</Trans>
-              </Button>
-            ) : null}
-            <div className="flex-1" />
-            <span className="font-mono text-label tabular text-dim">
-              {line.turn === 'white' ? (
-                <Trans>white to move · ply {ply}</Trans>
-              ) : (
-                <Trans>black to move · ply {ply}</Trans>
-              )}
-            </span>
-          </div>
-
-          {/*
-            The one thing that is not a repertoire move: a line the owner walked to that
-            the repertoire does not hold. It only appears on a deep link or after a failed
-            write — playing a move stores it — so the banner offers the same write rather
-            than explaining itself at length.
-
-            It is shown only when the page actually knows the line is missing, which is a
-            narrower thing than "the tree query is not pending": a read that failed knows
-            nothing, and an empty `roots` while a write is queued or the tree is refetching
-            is the answer to a question already being asked. Getting that wrong flashes the
-            banner after every single move played, which is the one gesture this page is
-            made of.
-          */}
-          {tree.isSuccess && !onBook && writes === 0 && !tree.isFetching ? (
-            <div className="flex items-center gap-2.5 rounded-[0.5625rem] border border-mistake/28 bg-mistake/5 px-3 py-2.5">
-              <p className="flex-1 text-data leading-relaxed text-soft">
-                {color === 'white' ? (
-                  <Trans>This line is not in your white repertoire yet.</Trans>
-                ) : (
-                  <Trans>This line is not in your black repertoire yet.</Trans>
-                )}
-              </p>
-              <Button
-                variant="secondary"
-                size="sm"
-                className="flex-none"
-                onClick={() => store(ucis)}
-              >
-                <Plus aria-hidden />
-                <Trans>Add this line</Trans>
-              </Button>
-            </div>
-          ) : null}
-
-          <NodeEditor
-            node={current}
-            main={continuationIsMain(roots, ucis, current)}
-            onComment={(id, comment) => update.mutateAsync({ id, body: { comment } })}
-            onPromote={() =>
-              current ? update.mutate({ id: current.id, body: { promote: true } }) : undefined
-            }
-            onDelete={() => {
-              if (!current) return
-              remove.mutate(current.id)
-              // The one walk backwards that *does* forget the trail: everything past the
-              // parent has just been deleted, and remembering it would let ▶ (or →) push
-              // the line straight back onto the move that is gone, where the page would
-              // offer to add it again — one keystroke after the owner deleted it.
-              setLine(truncateTo(line, line.ply - 1))
-            }}
-          />
-
-          {writeError ? (
-            <p className="text-label text-blunder">{writeError.message}</p>
-          ) : null}
-
-          {/*
-            The other text about this position: notes written on it elsewhere, under the
-            repertoire's own comment so both are read together. Nothing while there are none.
-          */}
-          <PositionNotesCard fen={line.fen} className="flex-none" />
-        </div>
-
-        {/*
-          The repertoire, and only the repertoire. The Board's whole position panel is
-          deliberately not here: beside the comment box its empty Notes line read as the
-          same thing saying something else, so only its notes are shown, on the left. Capped in
-          width, because a table of five short columns stretched over a wide window is a
-          move at one edge and its numbers at the other.
-        */}
-        <div className="flex min-w-0 max-w-[52rem] flex-1 flex-col gap-3.5 overflow-y-auto max-md:max-w-none max-md:flex-none max-md:overflow-visible">
-          <div className="flex flex-none items-center gap-2.5">
-            <span className="whitespace-nowrap text-data font-semibold text-ink">
-              {color === 'white' ? (
-                <Trans>Your white repertoire</Trans>
-              ) : (
-                <Trans>Your black repertoire</Trans>
-              )}
-            </span>
-            <span className="whitespace-nowrap font-mono text-label tabular text-dim">
-              <Plural value={total} one="# move" other="# moves" />
-            </span>
-            <div className="flex-1" />
-            <ViewToggle
-              views={VIEWS}
-              value={view}
-              onChange={setRepertoireView}
-              label={t`How to show the repertoire`}
-            />
-          </div>
-
-          {tree.isError ? (
-            <div className="flex flex-col items-start gap-2.5 rounded-xl border border-blunder/28 bg-blunder/5 p-5">
-              <span className="text-data font-semibold text-blunder">
-                <Trans>Could not read the repertoire</Trans>
-              </span>
-              <p className="text-data leading-relaxed text-soft">
-                {tree.error?.message ?? t`The backend did not answer.`}
-              </p>
-              <Button variant="secondary" size="sm" onClick={() => void tree.refetch()}>
-                <RefreshCw aria-hidden />
-                <Trans>Try again</Trans>
-              </Button>
-            </div>
-          ) : total === 0 ? (
-            <div className="rounded-[0.5625rem] border border-dashed border-edge-strong bg-panel/60 px-5 py-8 text-center">
-              <p className="text-data leading-relaxed text-dim">
-                {tree.isPending ? (
-                  <Trans>Reading your repertoire…</Trans>
-                ) : color === 'white' ? (
-                  <Trans>
-                    Nothing here yet. Play moves on the board to start your white repertoire —
-                    every move you play is saved as you go.
-                  </Trans>
-                ) : (
-                  <Trans>
-                    Nothing here yet. Play moves on the board to start your black repertoire —
-                    every move you play is saved as you go.
-                  </Trans>
-                )}
-              </p>
-            </div>
-          ) : view === 'tree' ? (
-            <LinesTree
-              color={color}
-              roots={roots}
-              selected={current?.id ?? null}
-              onJump={setLine}
+      <PaneDragGroup
+        disabled={mobile}
+        onDrop={(from, to) => paneOrder.swap(from as 'board' | 'tree', to as 'board' | 'tree')}
+      >
+        <div
+          ref={workspaceRef}
+          data-layout-mode={layoutMode}
+          className={cn(
+            'flex min-h-0 flex-1',
+            mobile
+              ? 'flex-col gap-3 overflow-y-auto px-3 py-3'
+              : narrow
+                ? 'flex-col overflow-hidden'
+                : 'flex-row overflow-hidden',
+          )}
+        >
+          {mobile || boardFirst ? boardPane : treePane}
+          {mobile ? null : narrow ? (
+            <PaneSplitter
+              orientation="horizontal"
+              label={t`Board pane height`}
+              onResizeStart={() =>
+                boardHeight.startDrag(
+                  boardPaneRef.current?.getBoundingClientRect().height ?? 0,
+                  workspaceRef.current?.getBoundingClientRect().height ?? 0,
+                )
+              }
+              onResize={(deltaPx) => boardHeight.onDrag(boardFirst ? deltaPx : -deltaPx)}
+              onResizeEnd={boardHeight.endDrag}
+              onReset={boardHeight.reset}
             />
           ) : (
-            <FromHere
-              color={color}
-              fen={line.fen}
-              ply={ply}
-              turn={line.turn}
-              continuations={continuations}
-              onBook={onBook}
-              onPlay={(move) => setLine([...ucis, move.uci])}
-              fork={fork !== null}
-              onFork={() => (fork ? setLine(fork) : undefined)}
+            <PaneSplitter
+              orientation="vertical"
+              label={t`Board column width`}
+              onResizeStart={() =>
+                boardWidth.startDrag(boardPaneRef.current?.getBoundingClientRect().width)
+              }
+              onResize={(deltaPx) => boardWidth.onDrag(boardFirst ? deltaPx : -deltaPx)}
+              onResizeEnd={boardWidth.endDrag}
+              onReset={boardWidth.reset}
             />
           )}
+          {mobile || boardFirst ? treePane : boardPane}
         </div>
-      </div>
+      </PaneDragGroup>
     </div>
   )
 }
