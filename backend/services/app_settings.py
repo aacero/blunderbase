@@ -164,6 +164,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
 from backend.config import (
+    MAIA_DEFAULT_RATING,
     MAIA_MAX_RATING,
     MAIA_MIN_RATING,
     MIN_ANALYSIS_CONCURRENCY,
@@ -293,9 +294,9 @@ HIDE_ENGINE_NEW_GAMES_DEFAULT = 0
 # absent speed also covers the games that arrive without a clock.
 HIDE_ENGINE_NEVER = 0
 HIDE_ENGINE_MAX_SPEED = speed_rank(Speed.CLASSICAL)
-# The levels an install that configured nothing asks Maia at: the top of what the model can
-# answer, and only that one. The same default the single target elo had, as a list of one.
-MAIA_ELOS_DEFAULT: tuple[int, ...] = (MAIA_MAX_RATING,)
+# The levels an install that configured nothing asks Maia at: 2000 by default (while
+# Maia-3 supports configuring levels up to 2600).
+MAIA_ELOS_DEFAULT: tuple[int, ...] = (MAIA_DEFAULT_RATING,)
 # Off, because most owners never play correspondence: the rail entry and the routes only
 # exist once this is on.
 CORRESPONDENCE_ENABLED_DEFAULT = 0
@@ -379,9 +380,8 @@ class Setting:
 SETTINGS: tuple[Setting, ...] = (
     Setting(
         key=MAIA_TARGET_ELO,
-        # The top of what Maia can answer: an owner who has said nothing about the rating
-        # they are playing towards is asked about the strongest human the model knows.
-        default=MAIA_MAX_RATING,
+        # Unconfigured installs default to 2000; Maia-3 builds accept up to 2600.
+        default=MAIA_DEFAULT_RATING,
         low=MAIA_MIN_RATING,
         high=MAIA_MAX_RATING,
         whole=True,
